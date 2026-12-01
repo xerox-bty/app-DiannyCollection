@@ -8,20 +8,21 @@
     android:background="@color/bg_cream"
     android:clipToPadding="false"
     android:fillViewport="true"
+    android:overScrollMode="never"
     tools:context=".OrderDetailActivity">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="20dp"
-        android:paddingTop="28dp"
-        android:paddingBottom="24dp">
+        android:paddingTop="32dp"
+        android:paddingBottom="36dp">
 
-        <!-- TOMBOL KEMBALI (<) -->
+        <!-- TOMBOL KEMBALI (<) MIN 48dp -->
         <TextView
             android:id="@+id/btnBackOrderDetail"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_pill_badge"
             android:backgroundTint="@color/surface_white"
             android:clickable="true"
@@ -31,7 +32,7 @@
             android:outlineProvider="none"
             android:text="‹"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
+            android:textSize="26sp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -50,10 +51,11 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.08"
                 android:text="DETAIL PESANAN"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -61,22 +63,25 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="#DC-0412"
+                android:fontFamily="sans-serif-medium"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="#DC-0412" />
         </LinearLayout>
 
-        <!-- CARD 1: INFORMASI PEMBELI & TOMBOL CHAT WA -->
+        <!-- CARD 1: INFORMASI PEMBELI & TOMBOL CHAT WA (KHUSUS ADMIN) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardBuyerInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="20dp"
             app:cardBackgroundColor="@color/surface_white"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/btnBackOrderDetail">
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:layout_constraintTop_toBottomOf="@id/btnBackOrderDetail"
+            app:strokeColor="@color/divider_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -84,7 +89,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp"
-                android:paddingVertical="14dp">
+                android:paddingVertical="16dp">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -96,52 +101,57 @@
                         android:id="@+id/tvDetailBuyerName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Made Sukarini"
+                        android:fontFamily="sans-serif-medium"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        tools:text="Made Sukarini" />
 
                     <TextView
                         android:id="@+id/tvDetailBuyerPhone"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="+62 812-3456-7890"
-                        android:textColor="@color/text_hint"
-                        android:textSize="11sp" />
+                        android:fontFamily="sans-serif"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:text="+62 812-3456-7890" />
                 </LinearLayout>
 
-                <FrameLayout
+                <!-- Tombol Chat WA (48dp x 48dp, Hanya Admin) -->
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnChatBuyer"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/surface_beige"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:outlineProvider="none">
+                    app:cardBackgroundColor="@color/surface_beige"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="0dp">
 
                     <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
                         android:layout_gravity="center"
-                        android:contentDescription="Chat WhatsApp"
+                        android:contentDescription="Chat WA"
                         android:src="@android:drawable/sym_action_chat"
                         app:tint="@color/text_primary" />
-                </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- CARD 2: RINCIAN PRODUK (SCROLLABLE) & RINGKASAN TOTAL -->
+        <!-- CARD 2: STATUS PESANAN & RINCIAN PENGIRIMAN -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardOrderItemsSummary"
+            android:id="@+id/cardOrderStatusInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             app:cardBackgroundColor="@color/surface_white"
             app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/cardBuyerInfo">
+            app:cardElevation="1dp"
+            app:layout_constraintTop_toBottomOf="@id/cardBuyerInfo"
+            app:strokeColor="@color/divider_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -149,396 +159,290 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <!-- AREA DAFTAR PRODUK YANG BISA DI-SCROLL BILA BARANG BANYAK -->
-                <androidx.core.widget.NestedScrollView
-                    android:id="@+id/scrollOrderItems"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="132dp"
-                    android:fadeScrollbars="false"
-                    android:nestedScrollingEnabled="true"
-                    android:scrollbars="vertical">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:id="@+id/containerOrderProducts"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingEnd="4dp">
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Status Pesanan"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                        <!-- Item Produk 1: Kebaya Brokat Marun -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/tvDetailStatusBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_badge"
+                        android:backgroundTint="@color/status_blue_bg"
+                        android:outlineProvider="none"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:textColor="@color/status_blue"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        tools:text="●  Siap Dicek" />
+                </LinearLayout>
 
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardBackgroundColor="@color/thumb_maroon"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
+                <TextView
+                    android:id="@+id/tvDetailOrderDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="sans-serif"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Rabu, 11 Nov 2026 · 19:42" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:lineSpacingExtra="2dp"
-                                    android:text="Kebaya Brokat\nMarun"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Merah · M · ×1"
-                                    android:textColor="@color/text_hint"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="185.000"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Item Produk 2: Selendang Endek -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardBackgroundColor="@color/thumb_gold"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Selendang Endek"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Emas · All Size · ×1"
-                                    android:textColor="@color/text_hint"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="120.000"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Item Produk 3 (Contoh Tambahan untuk Menguji Scroll) -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                app:cardBackgroundColor="@color/thumb_purple"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Rok Kebaya Songket"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Ungu · L · ×1"
-                                    android:textColor="@color/text_hint"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="210.000"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                    </LinearLayout>
-                </androidx.core.widget.NestedScrollView>
-
-                <!-- GARIS PEMISAH -->
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginVertical="14dp"
-                    android:background="@color/surface_beige" />
+                    android:layout_marginVertical="12dp"
+                    android:background="@color/divider_stroke" />
 
-                <!-- BARIS TOTAL HARGA -->
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <!-- Rincian Alamat & Ekspedisi -->
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Total"
-                        android:textColor="@color/text_hint"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvDetailTotalPrice"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="serif"
-                        android:text="Rp 305.000"
-                        android:textColor="@color/text_primary"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- BARIS EKSPEDISI & PEMBAYARAN -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Ekspedisi · Pembayaran"
-                        android:textColor="@color/text_hint"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvDetailCourierPayment"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="SPX · Transfer"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- LABEL SEKSI: UBAH STATUS -->
-        <TextView
-            android:id="@+id/tvLabelChangeStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="16dp"
-            android:letterSpacing="0.08"
-            android:text="UBAH STATUS"
-            android:textColor="@color/text_hint"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/cardOrderItemsSummary" />
-
-        <!-- OPSI STATUS 1: SIAP DICEK -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnStatusReadyToCheck"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/surface_white"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/tvLabelChangeStatus">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="Siap Dicek"
-                    android:src="@android:drawable/sym_action_chat"
-                    app:tint="@color/text_secondary" />
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Pengiriman &amp; Pembayaran"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:id="@+id/tvShippingExpedition"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="Siap Dicek"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- OPSI STATUS 2: MENUNGGU BALASAN (TERPILIH / AKTIF) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnStatusWaitingReply"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/surface_white"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/btnStatusReadyToCheck"
-            app:strokeColor="@color/primary_dark"
-            app:strokeWidth="1.2dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="Menunggu Balasan"
-                    android:src="@android:drawable/ic_menu_recent_history"
-                    app:tint="@color/text_primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="Menunggu Balasan"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="sans-serif"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
-                    android:textStyle="bold" />
+                    tools:text="Ekspedisi: J&amp;T Express (Reguler)" />
+
+                <TextView
+                    android:id="@+id/tvShippingAddress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    tools:text="Alamat: Jl. Raya Denpasar No. 45, Bali" />
+
+                <TextView
+                    android:id="@+id/tvPaymentMethod"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    tools:text="Pembayaran: Transfer Bank BCA (Lunas)" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- CARD 3: ITEM PESANAN DYNAMIC CONTAINER -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardOrderItemsList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/surface_white"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:layout_constraintTop_toBottomOf="@id/cardOrderStatusInfo"
+            app:strokeColor="@color/divider_stroke"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✓"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- OPSI STATUS 3: TERKONFIRMASI -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnStatusConfirmed"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/surface_white"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/btnStatusWaitingReply">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <TextView
-                    android:layout_width="16dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="✓"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.08"
+                    android:text="PRODUK DI-KEEP"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="0dp"
+                <!-- Container untuk item pesanan -->
+                <LinearLayout
+                    android:id="@+id/containerOrderItems"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="Terkonfirmasi"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvItemName1"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            tools:text="Kebaya Brokat Marun (M)" />
+
+                        <TextView
+                            android:id="@+id/tvItemPrice1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="1× Rp 185.000" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvItemName2"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            tools:text="Selendang Endek (All Size)" />
+
+                        <TextView
+                            android:id="@+id/tvItemPrice2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="1× Rp 120.000" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="14dp"
+                    android:background="@color/divider_stroke" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Total Pembayaran"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvGrandTotal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/accent_gold_text"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        tools:text="Rp 305.000" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- TOMBOL MERAH: NOMOR TIDAK AKTIF · LEPAS STOK -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnReleaseStockInactiveWa"
+        <!-- TOMBOL AKSI UTAMA PER STATUS (56dp HEIGHT, KHUSUS ADMIN) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCheckWa"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="12dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/bg_cream"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:layout_constraintTop_toBottomOf="@id/btnStatusConfirmed"
-            app:strokeColor="@color/status_red"
-            app:strokeWidth="1dp">
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="@color/primary_dark"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Cek WA / Kirim Pesan"
+            android:textAllCaps="false"
+            android:textColor="@color/text_on_dark"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:cornerRadius="28dp"
+            app:elevation="2dp"
+            app:layout_constraintTop_toBottomOf="@id/cardOrderItemsList" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="Nomor tidak aktif · lepas stok"
-                android:textColor="@color/status_red"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMarkConfirmed"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/status_green"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Tandai Terkonfirmasi"
+            android:textAllCaps="false"
+            android:textColor="@color/text_on_dark"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="28dp"
+            app:elevation="2dp"
+            app:layout_constraintTop_toBottomOf="@id/btnCheckWa" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelOrder"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Batalkan Pesanan"
+            android:textAllCaps="false"
+            android:textColor="@color/status_red"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:cornerRadius="28dp"
+            app:layout_constraintTop_toBottomOf="@id/btnMarkConfirmed"
+            app:strokeColor="@color/status_red"
+            app:strokeWidth="1.5dp" />
+
+        <!-- Preservation view ID for legacy binding -->
+        <View
+            android:id="@+id/btnConfirmOrder"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btnCancelOrder" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

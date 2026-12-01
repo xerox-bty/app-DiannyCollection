@@ -11,17 +11,68 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Mobile">
+
+        <!-- LAUNCHER ACTIVITY: LOGIN -->
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
             android:theme="@style/Theme.Mobile"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- OWNER ACTIVITIES -->
+        <activity
+            android:name=".DashboardOwnerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SalesReportActivity"
+            android:exported="false" />
+
+        <!-- ADMIN ACTIVITIES -->
+        <activity
+            android:name=".DashboardAdminActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProductListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProductDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AddEditProductActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".RecordOrderActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- SHARED ACTIVITIES -->
+        <activity
+            android:name=".MonitorStockActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OrderListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OrderDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>

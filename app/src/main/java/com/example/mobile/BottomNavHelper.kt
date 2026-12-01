@@ -1,0 +1,153 @@
+package com.example.mobile
+
+import android.app.Activity
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+
+object BottomNavHelper {
+
+    fun setupAdminNav(activity: Activity, activeItemId: Int) {
+        val navHome = activity.findViewById<View>(R.id.navHome)
+        val navProducts = activity.findViewById<View>(R.id.navProducts)
+        val navRecord = activity.findViewById<View>(R.id.navRecord)
+        val navOrders = activity.findViewById<View>(R.id.navOrders)
+        val navStock = activity.findViewById<View>(R.id.navStock)
+
+        highlightAdminTab(activity, navHome, activeItemId == R.id.navHome)
+        highlightAdminTab(activity, navProducts, activeItemId == R.id.navProducts)
+        highlightAdminTab(activity, navRecord, activeItemId == R.id.navRecord)
+        highlightAdminTab(activity, navOrders, activeItemId == R.id.navOrders)
+        highlightAdminTab(activity, navStock, activeItemId == R.id.navStock)
+
+        navHome?.setOnClickListener {
+            if (activeItemId != R.id.navHome) {
+                activity.startActivity(Intent(activity, DashboardAdminActivity::class.java))
+                activity.finish()
+            }
+        }
+        navProducts?.setOnClickListener {
+            if (activeItemId != R.id.navProducts) {
+                activity.startActivity(Intent(activity, ProductListActivity::class.java))
+                activity.finish()
+            }
+        }
+        navRecord?.setOnClickListener {
+            if (activeItemId != R.id.navRecord) {
+                activity.startActivity(Intent(activity, RecordOrderActivity::class.java))
+                activity.finish()
+            }
+        }
+        navOrders?.setOnClickListener {
+            if (activeItemId != R.id.navOrders) {
+                activity.startActivity(Intent(activity, OrderListActivity::class.java))
+                activity.finish()
+            }
+        }
+        navStock?.setOnClickListener {
+            if (activeItemId != R.id.navStock) {
+                activity.startActivity(Intent(activity, MonitorStockActivity::class.java))
+                activity.finish()
+            }
+        }
+    }
+
+    fun setupOwnerNav(activity: Activity, activeItemId: Int) {
+        val navHome = activity.findViewById<View>(R.id.navHome)
+        val navOrders = activity.findViewById<View>(R.id.navOrders)
+        val navStock = activity.findViewById<View>(R.id.navStock)
+        val navReport = activity.findViewById<View>(R.id.navReport)
+
+        highlightOwnerTab(activity, navHome, activeItemId == R.id.navHome)
+        highlightOwnerTab(activity, navOrders, activeItemId == R.id.navOrders)
+        highlightOwnerTab(activity, navStock, activeItemId == R.id.navStock)
+        highlightOwnerTab(activity, navReport, activeItemId == R.id.navReport)
+
+        navHome?.setOnClickListener {
+            if (activeItemId != R.id.navHome) {
+                activity.startActivity(Intent(activity, DashboardOwnerActivity::class.java))
+                activity.finish()
+            }
+        }
+        navOrders?.setOnClickListener {
+            if (activeItemId != R.id.navOrders) {
+                activity.startActivity(Intent(activity, OrderListActivity::class.java))
+                activity.finish()
+            }
+        }
+        navStock?.setOnClickListener {
+            if (activeItemId != R.id.navStock) {
+                activity.startActivity(Intent(activity, MonitorStockActivity::class.java))
+                activity.finish()
+            }
+        }
+        navReport?.setOnClickListener {
+            if (activeItemId != R.id.navReport) {
+                activity.startActivity(Intent(activity, SalesReportActivity::class.java))
+                activity.finish()
+            }
+        }
+    }
+
+    fun setupSharedNav(activity: Activity, isOwner: Boolean, activeItemId: Int) {
+        val adminContainer = activity.findViewById<View>(R.id.bottomNavAdmin)
+        val ownerContainer = activity.findViewById<View>(R.id.bottomNavOwner)
+
+        if (isOwner) {
+            adminContainer?.visibility = View.GONE
+            ownerContainer?.visibility = View.VISIBLE
+            setupOwnerNav(activity, activeItemId)
+        } else {
+            ownerContainer?.visibility = View.GONE
+            adminContainer?.visibility = View.VISIBLE
+            setupAdminNav(activity, activeItemId)
+        }
+    }
+
+    private fun highlightAdminTab(activity: Activity, tabView: View?, isActive: Boolean) {
+        if (tabView == null) return
+        val goldColor = ContextCompat.getColor(activity, R.color.accent_gold)
+        val hintColor = ContextCompat.getColor(activity, R.color.text_hint)
+
+        val iconView = tabView.findViewById<ImageView>(R.id.ivNavHome)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavProducts)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavRecord)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavOrders)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavStock)
+
+        val textView = tabView.findViewById<TextView>(R.id.tvNavHome)
+            ?: tabView.findViewById<TextView>(R.id.tvNavProducts)
+            ?: tabView.findViewById<TextView>(R.id.tvNavRecord)
+            ?: tabView.findViewById<TextView>(R.id.tvNavOrders)
+            ?: tabView.findViewById<TextView>(R.id.tvNavStock)
+
+        val activeColor = if (isActive) goldColor else hintColor
+        iconView?.imageTintList = ColorStateList.valueOf(activeColor)
+        textView?.setTextColor(activeColor)
+        textView?.paint?.isFakeBoldText = isActive
+    }
+
+    private fun highlightOwnerTab(activity: Activity, tabView: View?, isActive: Boolean) {
+        if (tabView == null) return
+        val goldColor = ContextCompat.getColor(activity, R.color.accent_gold)
+        val hintColor = ContextCompat.getColor(activity, R.color.text_hint)
+
+        val iconView = tabView.findViewById<ImageView>(R.id.ivNavHome)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavOrders)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavStock)
+            ?: tabView.findViewById<ImageView>(R.id.ivNavReport)
+
+        val textView = tabView.findViewById<TextView>(R.id.tvNavHome)
+            ?: tabView.findViewById<TextView>(R.id.tvNavOrders)
+            ?: tabView.findViewById<TextView>(R.id.tvNavStock)
+            ?: tabView.findViewById<TextView>(R.id.tvNavReport)
+
+        val activeColor = if (isActive) goldColor else hintColor
+        iconView?.imageTintList = ColorStateList.valueOf(activeColor)
+        textView?.setTextColor(activeColor)
+        textView?.paint?.isFakeBoldText = isActive
+    }
+}

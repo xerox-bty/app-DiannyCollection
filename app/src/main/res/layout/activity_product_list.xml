@@ -7,15 +7,15 @@
     android:background="@color/bg_cream"
     tools:context=".ProductListActivity">
 
-    <!-- KONTEN UTAMA (FULL LAYAR AGAR TEMBUS DI BELAKANG TOMBOL & MENU BAWAH SAAT DI-SCROLL) -->
+    <!-- KONTEN UTAMA SCROLLABLE 100% FULL SCREEN -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollProducts"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
         android:background="@android:color/transparent"
         android:clipToPadding="false"
-        android:paddingTop="28dp"
-        android:paddingBottom="160dp"
+        android:fillViewport="true"
+        android:overScrollMode="never"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -25,56 +25,80 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
-            android:orientation="vertical">
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingTop="28dp"
+            android:paddingBottom="160dp">
 
             <!-- HEADER: JUDUL & TOMBOL CARI -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="24dp">
+                android:paddingHorizontal="20dp">
 
                 <TextView
                     android:id="@+id/tvTitleProducts"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="serif"
-                    android:text="Produk"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Katalog Produk"
                     android:textColor="@color/text_primary"
                     android:textSize="26sp"
+                    android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <FrameLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnSearchProduct"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/surface_white"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:outlineProvider="none"
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="1dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
 
                     <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
                         android:layout_gravity="center"
                         android:contentDescription="Cari Produk"
-                        android:src="@android:drawable/ic_menu_search"
+                        android:src="@drawable/ic_nav_products"
                         app:tint="@color/text_primary" />
-                </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- FILTER KATEGORI (HORIZONTAL SCROLL) -->
+            <!-- INPUT PENCARIAN PRODUK (TOGGLED GONE DEFAULT) -->
+            <EditText
+                android:id="@+id/etSearchProduct"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input_outline"
+                android:fontFamily="sans-serif"
+                android:hint="Cari nama produk atau SKU..."
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- FILTER KATEGORI LENGKAP LINTAS RPP (HORIZONTAL SCROLL - 48dp HEIGHT) -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:clipToPadding="false"
-                android:paddingHorizontal="24dp"
+                android:paddingHorizontal="20dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -85,292 +109,389 @@
                     <TextView
                         android:id="@+id/chipAll"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/bg_pill_badge"
                         android:backgroundTint="@color/primary_dark"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center"
-                        android:paddingHorizontal="18dp"
+                        android:paddingHorizontal="20dp"
                         android:text="Semua"
                         android:textColor="@color/text_on_dark"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/chipBaliWear"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/bg_chip_inactive"
+                        android:fontFamily="sans-serif"
                         android:gravity="center"
-                        android:paddingHorizontal="16dp"
+                        android:paddingHorizontal="18dp"
                         android:text="Pakaian Bali"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/chipKebaya"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/bg_chip_inactive"
+                        android:fontFamily="sans-serif"
                         android:gravity="center"
-                        android:paddingHorizontal="16dp"
+                        android:paddingHorizontal="18dp"
                         android:text="Kebaya"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/chipKaos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip_inactive"
+                        android:fontFamily="sans-serif"
+                        android:gravity="center"
+                        android:paddingHorizontal="18dp"
+                        android:text="Kaos"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/chipSandal"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="8dp"
                         android:background="@drawable/bg_chip_inactive"
+                        android:fontFamily="sans-serif"
                         android:gravity="center"
-                        android:paddingHorizontal="16dp"
+                        android:paddingHorizontal="18dp"
                         android:text="Sandal"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/chipWorship"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip_inactive"
+                        android:fontFamily="sans-serif"
+                        android:gravity="center"
+                        android:paddingHorizontal="18dp"
+                        android:text="Perlengkapan Ibadah"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- GRID PRODUK BARIS 1 -->
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvEmptyProducts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal"
-                android:paddingHorizontal="24dp"
-                android:weightSum="2">
+                android:layout_marginTop="20dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:text="Tidak ada produk ditemukan."
+                android:textColor="@color/text_hint"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
-                <!-- Produk 1: Kebaya Brokat Marun -->
-                <LinearLayout
-                    android:id="@+id/itemProduct1"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/imgProduct1"
-                        android:layout_width="match_parent"
-                        android:layout_height="125dp"
-                        app:cardBackgroundColor="@color/thumb_maroon"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_badge"
-                        android:backgroundTint="@color/status_warning_bg"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="●  Sisa 2"
-                        android:textColor="@color/status_warning"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:lineSpacingExtra="2dp"
-                        android:text="Kebaya Brokat\nMarun"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Rp 185.000"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Produk 2: Rok Kebaya Songket -->
-                <LinearLayout
-                    android:id="@+id/itemProduct2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/imgProduct2"
-                        android:layout_width="match_parent"
-                        android:layout_height="125dp"
-                        app:cardBackgroundColor="@color/thumb_purple"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_badge"
-                        android:backgroundTint="@color/status_green_bg"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="●  Aman"
-                        android:textColor="@color/status_green"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Rok Kebaya Songket"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Rp 210.000"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- GRID PRODUK BARIS 2 -->
+            <!-- GRID PRODUK BARIS 1 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:baselineAligned="false"
                 android:orientation="horizontal"
-                android:paddingHorizontal="24dp"
+                android:paddingHorizontal="20dp"
+                android:weightSum="2">
+
+                <!-- Produk 1: Kebaya Brokat Marun -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/itemProduct1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/imgProduct1"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            app:cardBackgroundColor="@color/thumb_maroon"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_badge"
+                            android:backgroundTint="@color/status_warning_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="●  Sisa 2"
+                            android:textColor="@color/status_warning"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Kebaya Brokat\nMarun" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Rp 185.000" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Produk 2: Rok Kebaya Songket -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/itemProduct2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/imgProduct2"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            app:cardBackgroundColor="@color/thumb_purple"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_badge"
+                            android:backgroundTint="@color/status_green_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="●  Aman"
+                            android:textColor="@color/status_green"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Rok Kebaya\nSongket" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Rp 210.000" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- GRID PRODUK BARIS 2 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp"
                 android:weightSum="2">
 
                 <!-- Produk 3: Selendang Endek -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/itemProduct3"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    android:orientation="vertical">
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
 
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/imgProduct3"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="125dp"
-                        app:cardBackgroundColor="@color/thumb_gold"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_badge"
-                        android:backgroundTint="@color/status_green_bg"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="●  Aman"
-                        android:textColor="@color/status_green"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:padding="12dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Selendang Endek"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/imgProduct3"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            app:cardBackgroundColor="@color/thumb_gold"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Rp 120.000"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_badge"
+                            android:backgroundTint="@color/status_green_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="●  Aman"
+                            android:textColor="@color/status_green"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Selendang\nEndek" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Rp 120.000" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <!-- Produk 4: Sandal Teplek Kulit (Habis) -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/itemProduct4"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    android:orientation="vertical">
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
 
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/imgProduct4"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="125dp"
-                        app:cardBackgroundColor="@color/thumb_beige"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_badge"
-                        android:backgroundTint="@color/status_red_bg"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="●  Habis"
-                        android:textColor="@color/status_red"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:padding="12dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Sandal Teplek Kulit"
-                        android:textColor="@color/text_hint"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/imgProduct4"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            app:cardBackgroundColor="@color/thumb_beige"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp" />
 
-                    <TextView
-                        android:id="@+id/tvPriceOutStock"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Rp 95.000"
-                        android:textColor="@color/text_hint"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_badge"
+                            android:backgroundTint="@color/status_red_bg"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="●  Habis"
+                            android:textColor="@color/status_red"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/text_hint"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Sandal Teplek\nKulit" />
+
+                        <TextView
+                            android:id="@+id/tvPriceOutStock"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_hint"
+                            android:textSize="15sp"
+                            tools:text="Rp 95.000" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- TOMBOL MELAYANG: + TAMBAH PRODUK (TANPA KOTAK PEMBUNGKUS LUAR) -->
+    <!-- TOMBOL MELAYANG: + TAMBAH PRODUK (56dp HEIGHT) -->
     <LinearLayout
         android:id="@+id/btnAddProduct"
         android:layout_width="wrap_content"
-        android:layout_height="44dp"
+        android:layout_height="56dp"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="16dp"
         android:background="@drawable/bg_pill_badge"
         android:backgroundTint="@color/primary_dark"
         android:clickable="true"
@@ -378,8 +499,8 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:outlineProvider="none"
-        android:paddingHorizontal="18dp"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavProducts"
+        android:paddingHorizontal="22dp"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavAdmin"
         app:layout_constraintEnd_toEndOf="parent">
 
         <TextView
@@ -388,182 +509,30 @@
             android:includeFontPadding="false"
             android:text="+"
             android:textColor="@color/text_on_dark"
-            android:textSize="18sp" />
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Tambah Produk"
             android:textColor="@color/text_on_dark"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- FLOATING BOTTOM NAVIGATION BAR (TANPA KOTAK PEMBUNGKUS LUAR) -->
-    <LinearLayout
-        android:id="@+id/bottomNavProducts"
+    <!-- REUSABLE FLOATING BOTTOM NAVIGATION BAR (ADMIN 5 MENU) -->
+    <include
+        android:id="@+id/bottomNavAdmin"
+        layout="@layout/layout_bottom_nav_admin"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginHorizontal="18dp"
+        android:layout_height="76dp"
+        android:layout_marginHorizontal="20dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_pill_badge"
-        android:backgroundTint="@color/primary_dark"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:outlineProvider="none"
-        android:paddingHorizontal="12dp"
-        android:weightSum="5"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <!-- Menu 1: Beranda -->
-        <LinearLayout
-            android:id="@+id/navProdHome"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Beranda"
-                android:src="@android:drawable/ic_menu_today"
-                app:tint="@color/text_hint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Beranda"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- Menu 2: Produk (Aktif) -->
-        <LinearLayout
-            android:id="@+id/navProdProducts"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Produk"
-                android:src="@android:drawable/ic_menu_gallery"
-                app:tint="@color/text_on_dark" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Produk"
-                android:textColor="@color/text_on_dark"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Menu 3: Catat (Lingkaran Emas di Tengah) -->
-        <LinearLayout
-            android:id="@+id/navProdRecord"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_pill_badge"
-                android:backgroundTint="@color/accent_gold"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:outlineProvider="none"
-                android:text="+"
-                android:textColor="@color/primary_dark"
-                android:textSize="20sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Catat"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- Menu 4: Pesanan -->
-        <LinearLayout
-            android:id="@+id/navProdOrders"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Pesanan"
-                android:src="@android:drawable/ic_menu_agenda"
-                app:tint="@color/text_hint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Pesanan"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- Menu 5: Stok -->
-        <LinearLayout
-            android:id="@+id/navProdStock"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Stok"
-                android:src="@android:drawable/ic_menu_myplaces"
-                app:tint="@color/text_hint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Stok"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-    </LinearLayout>
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
