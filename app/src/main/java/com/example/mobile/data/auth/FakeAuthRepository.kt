@@ -2,22 +2,10 @@ package com.example.mobile.data.auth
 
 import android.os.Handler
 import android.os.Looper
+import com.example.mobile.data.local.DiannyDbHelper
+import com.example.mobile.data.local.SessionManager
 
-/**
- * [DEBUG ONLY - IMPLEMENTASI PENYEDIA AUTH SEMENTARA]
- * Implementasi sementara ini digunakan untuk menguji alur otentikasi & peran pengguna
- * sebelum integrasi Firebase Auth & Backend REST API dipasang di lingkungan produksi.
- *
- * Catatan Keamanan: HANYA untuk lingkungan DEBUG / PENGUJIAN LOKAL.
- */
 class FakeAuthRepository private constructor() : AuthRepository {
-
-    private var currentUserAccount: UserAccount? = null
-
-    private val accounts = listOf(
-        UserAccount("usr_admin_01", "Anni Sukartini", "anni@diannycollection.id", UserRole.ADMIN),
-        UserAccount("usr_owner_01", "Bu Dianny", "dianny@diannycollection.id", UserRole.OWNER)
-    )
 
     override fun login(email: String, password: String, callback: (Result<UserAccount>) -> Unit) {
         Handler(Looper.getMainLooper()).postDelayed({
@@ -26,20 +14,47 @@ class FakeAuthRepository private constructor() : AuthRepository {
                 return@postDelayed
             }
 
-            val foundAccount = accounts.find { it.email.equals(email, ignoreCase = true) }
-            if (foundAccount != null) {
-                currentUserAccount = foundAccount
-                callback(Result.success(foundAccount))
+            val account = findUserByEmail(email)
+            if (account == null) {
+                callback(Result.failure(Exception("Akun tidak ditemukan. Gunakan anni@diannycollection.id atau dianny@diannycollection.id.")))
+            } else if (!account.aktif) {
+                callback(Result.failure(Exception("Akun Anda sedang dinonaktifkan.")))
             } else {
-                callback(Result.failure(Exception("Akun tidak ditemukan. Pastikan email terdaftar di toko.")))
+                SessionManager.getInstance().saveUser(account)
+                callback(Result.success(account))
             }
-        }, 600)
+        }, 250)
     }
 
-    override fun getCurrentUser(): UserAccount? = currentUserAccount
+    private fun findUserByEmail(email: String): UserAccount? {
+        val db = DiannyDbHelper.getInstance().readableDatabase
+        db.rawQuery(
+            """
+            SELECT id_pengguna, uid_firebase, nama, email, peran, aktif
+            FROM pengguna
+            WHERE LOWER(email) = LOWER(?)
+            LIMIT 1
+            """.trimIndent(),
+            arrayOf(email.trim())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            val roleStr = cursor.getString(4)
+            val role = if (roleStr.equals("owner", ignoreCase = true)) UserRole.OWNER else UserRole.ADMIN
+            return UserAccount(
+                idPengguna = cursor.getLong(0),
+                uid = cursor.getString(1),
+                name = cursor.getString(2),
+                email = cursor.getString(3),
+                role = role,
+                aktif = cursor.getInt(5) == 1
+            )
+        }
+    }
+
+    override fun getCurrentUser(): UserAccount? = SessionManager.getInstance().getCurrentUser()
 
     override fun logout() {
-        currentUserAccount = null
+        SessionManager.getInstance().clear()
     }
 
     companion object {

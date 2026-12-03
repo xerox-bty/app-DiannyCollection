@@ -130,52 +130,19 @@
                 tools:text="Warna · Merah Marun" />
 
             <!-- PILIHAN SWATCH WARNA -->
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <HorizontalScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:scrollbars="none">
 
-                <!-- Warna 1: Marun (Terpilih dengan Cincin Luar) -->
-                <FrameLayout
-                    android:id="@+id/swatchMaroon"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_btn_mode_live"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="4dp">
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_pill_badge"
-                        android:backgroundTint="@color/swatch_maroon" />
-                </FrameLayout>
-
-                <!-- Warna 2: Hitam -->
-                <View
-                    android:id="@+id/swatchBlack"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="14dp"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/swatch_black"
-                    android:clickable="true"
-                    android:focusable="true" />
-
-                <!-- Warna 3: Krem -->
-                <View
-                    android:id="@+id/swatchCream"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="14dp"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/swatch_cream"
-                    android:clickable="true"
-                    android:focusable="true" />
-            </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/containerDetailColors"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
             <!-- LABEL PILIHAN UKURAN -->
             <TextView
@@ -189,75 +156,14 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <!-- PILIHAN TOMBOL UKURAN (S, M, L, XL - MIN 48dp TOUCH TARGET) -->
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <!-- PILIHAN TOMBOL UKURAN (DINAMIS TERMASUK UKURAN KUSTOM) -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/containerDetailSizes"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <!-- Ukuran S -->
-                <TextView
-                    android:id="@+id/btnSizeS"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_chip_inactive"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:outlineProvider="none"
-                    android:text="S"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <!-- Ukuran M (Terpilih / Gelap) -->
-                <TextView
-                    android:id="@+id/btnSizeM"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/primary_dark"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:outlineProvider="none"
-                    android:text="M"
-                    android:textColor="@color/text_on_dark"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <!-- Ukuran L -->
-                <TextView
-                    android:id="@+id/btnSizeL"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_chip_inactive"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:outlineProvider="none"
-                    android:text="L"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <!-- Ukuran XL (Habis / Nonaktif) -->
-                <TextView
-                    android:id="@+id/btnSizeXL"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_chip_inactive"
-                    android:gravity="center"
-                    android:outlineProvider="none"
-                    android:text="XL (Habis)"
-                    android:textColor="@color/text_hint"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                app:chipSpacingHorizontal="10dp"
+                app:chipSpacingVertical="8dp" />
 
             <!-- BARIS JUMLAH & STEPPER (- 1 +) MIN 48dp -->
             <LinearLayout

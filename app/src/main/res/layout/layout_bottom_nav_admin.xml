@@ -97,12 +97,12 @@
 
                 <ImageView
                     android:id="@+id/ivNavRecord"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:contentDescription="Catat"
                     android:src="@drawable/ic_nav_record"
-                    app:tint="@color/primary_dark" />
+                    app:tint="@android:color/white" />
             </FrameLayout>
 
             <TextView

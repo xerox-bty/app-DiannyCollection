@@ -7,7 +7,6 @@
     android:background="@color/bg_cream"
     tools:context=".MonitorStockActivity">
 
-    <!-- KONTEN UTAMA SCROLLABLE 100% FULL SCREEN -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollMonitorStock"
         android:layout_width="match_parent"
@@ -28,7 +27,6 @@
             android:paddingTop="28dp"
             android:paddingBottom="140dp">
 
-            <!-- JUDUL HALAMAN: PANTAU STOK -->
             <TextView
                 android:id="@+id/tvTitleMonitorStock"
                 android:layout_width="wrap_content"
@@ -39,12 +37,88 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
 
-            <!-- TAB FILTER KAPSUL (HABIS 3 | MENIPIS 7 | AMAN 126) -->
+            <!-- BARIS PENCARIAN NAMA/SKU + FILTER KATEGORI -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input_outline">
+
+                    <EditText
+                        android:id="@+id/etSearchStock"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:drawableStart="@drawable/ic_search"
+                        android:drawablePadding="8dp"
+                        android:drawableTint="@color/text_secondary"
+                        android:fontFamily="sans-serif"
+                        android:hint="Cari produk / SKU..."
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="36dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint_on_light"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnClearStockSearch"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="4dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="✕"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnStockCategoryFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_badge"
+                    android:backgroundTint="@color/surface_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <TextView
+                        android:id="@+id/tvStockCategoryLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:maxWidth="128dp"
+                        android:text="Kategori: Semua ▾"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- TAB FILTER KAPSUL (HABIS | MENIPIS | AMAN) -->
             <LinearLayout
                 android:id="@+id/tabStockFilterContainer"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:background="@drawable/bg_pill_badge"
                 android:backgroundTint="@color/surface_beige"
                 android:gravity="center_vertical"
@@ -53,7 +127,6 @@
                 android:padding="4dp"
                 android:weightSum="3">
 
-                <!-- Tab 1: Habis 3 (Aktif) -->
                 <TextView
                     android:id="@+id/tabStockOut"
                     android:layout_width="0dp"
@@ -71,7 +144,6 @@
                     android:textStyle="bold"
                     tools:text="Habis 3" />
 
-                <!-- Tab 2: Menipis 7 -->
                 <TextView
                     android:id="@+id/tabStockLow"
                     android:layout_width="0dp"
@@ -85,7 +157,6 @@
                     android:textSize="14sp"
                     tools:text="Menipis 7" />
 
-                <!-- Tab 3: Aman 126 -->
                 <TextView
                     android:id="@+id/tabStockSafe"
                     android:layout_width="0dp"
@@ -104,11 +175,11 @@
                 android:id="@+id/tvEmptyStock"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="24dp"
                 android:fontFamily="sans-serif"
                 android:gravity="center"
-                android:text="Tidak ada produk dalam kategori stok ini."
-                android:textColor="@color/text_hint"
+                android:text="Tidak ada varian stok yang cocok dengan filter ini."
+                android:textColor="@color/text_hint_on_light"
                 android:textSize="14sp"
                 android:visibility="gone" />
 
@@ -125,267 +196,16 @@
                 app:strokeWidth="1dp">
 
                 <LinearLayout
+                    android:id="@+id/containerStockItems"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <!-- ITEM STOK 1: SANDAL TEPLEK KULIT -->
-                    <LinearLayout
-                        android:id="@+id/itemStock1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <!-- Thumbnail Produk -->
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="52dp"
-                                android:layout_height="52dp"
-                                app:cardBackgroundColor="@color/thumb_gold"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
-
-                            <!-- Nama & Kode SKU -->
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStockName1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold"
-                                    tools:text="Sandal Teplek Kulit" />
-
-                                <TextView
-                                    android:id="@+id/tvStockSku1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="13sp"
-                                    tools:text="SDL-007" />
-                            </LinearLayout>
-
-                            <!-- Angka Sisa Stok (0) -->
-                            <TextView
-                                android:id="@+id/tvStockCount1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:textColor="@color/status_red"
-                                android:textSize="24sp"
-                                android:textStyle="bold"
-                                tools:text="0" />
-                        </LinearLayout>
-
-                        <!-- Tombol Restock (Khusus Admin) -->
-                        <TextView
-                            android:id="@+id/btnRestock1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:layout_gravity="end"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_btn_mode_live"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="center"
-                            android:paddingHorizontal="18dp"
-                            android:text="+   Restock"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Garis Pemisah 1 -->
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="16dp"
-                        android:background="@color/divider_stroke" />
-
-                    <!-- ITEM STOK 2: KEBAYA PUTIH POLOS -->
-                    <LinearLayout
-                        android:id="@+id/itemStock2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="52dp"
-                                android:layout_height="52dp"
-                                app:cardBackgroundColor="@color/thumb_maroon"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStockName2"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold"
-                                    tools:text="Kebaya Putih Polos" />
-
-                                <TextView
-                                    android:id="@+id/tvStockSku2"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="13sp"
-                                    tools:text="KBY-020" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvStockCount2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:textColor="@color/status_red"
-                                android:textSize="24sp"
-                                android:textStyle="bold"
-                                tools:text="0" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/btnRestock2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:layout_gravity="end"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_btn_mode_live"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="center"
-                            android:paddingHorizontal="18dp"
-                            android:text="+   Restock"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Garis Pemisah 2 -->
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="16dp"
-                        android:background="@color/divider_stroke" />
-
-                    <!-- ITEM STOK 3: UDENG BATIK HITAM -->
-                    <LinearLayout
-                        android:id="@+id/itemStock3"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="52dp"
-                                android:layout_height="52dp"
-                                app:cardBackgroundColor="@color/thumb_beige"
-                                app:cardCornerRadius="14dp"
-                                app:cardElevation="0dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="14dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStockName3"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold"
-                                    tools:text="Udeng Batik Hitam" />
-
-                                <TextView
-                                    android:id="@+id/tvStockSku3"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="13sp"
-                                    tools:text="IBD-011" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvStockCount3"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:textColor="@color/status_red"
-                                android:textSize="24sp"
-                                android:textStyle="bold"
-                                tools:text="0" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/btnRestock3"
-                            android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:layout_gravity="end"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_btn_mode_live"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="center"
-                            android:paddingHorizontal="18dp"
-                            android:text="+   Restock"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                </LinearLayout>
+                    android:padding="18dp" />
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- SHARED FLOATING BOTTOM NAVIGATION BARS (ADMIN 5 MENU & OWNER 4 MENU) -->
     <include
         android:id="@+id/bottomNavAdmin"
         layout="@layout/layout_bottom_nav_admin"

@@ -7,8 +7,18 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import com.example.mobile.data.local.SessionManager
 
 object BottomNavHelper {
+
+    fun resolveIsOwner(activity: Activity): Boolean {
+        val currentUser = SessionManager.getInstance().getCurrentUser()
+        return if (currentUser != null) {
+            SessionManager.getInstance().isOwner()
+        } else {
+            activity.intent.getBooleanExtra("IS_OWNER", false)
+        }
+    }
 
     fun setupAdminNav(activity: Activity, activeItemId: Int) {
         val navHome = activity.findViewById<View>(R.id.navHome)
@@ -43,13 +53,17 @@ object BottomNavHelper {
         }
         navOrders?.setOnClickListener {
             if (activeItemId != R.id.navOrders) {
-                activity.startActivity(Intent(activity, OrderListActivity::class.java))
+                activity.startActivity(
+                    Intent(activity, OrderListActivity::class.java).putExtra("IS_OWNER", false)
+                )
                 activity.finish()
             }
         }
         navStock?.setOnClickListener {
             if (activeItemId != R.id.navStock) {
-                activity.startActivity(Intent(activity, MonitorStockActivity::class.java))
+                activity.startActivity(
+                    Intent(activity, MonitorStockActivity::class.java).putExtra("IS_OWNER", false)
+                )
                 activity.finish()
             }
         }
@@ -74,13 +88,17 @@ object BottomNavHelper {
         }
         navOrders?.setOnClickListener {
             if (activeItemId != R.id.navOrders) {
-                activity.startActivity(Intent(activity, OrderListActivity::class.java))
+                activity.startActivity(
+                    Intent(activity, OrderListActivity::class.java).putExtra("IS_OWNER", true)
+                )
                 activity.finish()
             }
         }
         navStock?.setOnClickListener {
             if (activeItemId != R.id.navStock) {
-                activity.startActivity(Intent(activity, MonitorStockActivity::class.java))
+                activity.startActivity(
+                    Intent(activity, MonitorStockActivity::class.java).putExtra("IS_OWNER", true)
+                )
                 activity.finish()
             }
         }
@@ -111,10 +129,11 @@ object BottomNavHelper {
         if (tabView == null) return
         val goldColor = ContextCompat.getColor(activity, R.color.accent_gold)
         val hintColor = ContextCompat.getColor(activity, R.color.text_hint)
+        val whiteColor = ContextCompat.getColor(activity, android.R.color.white)
 
+        val recordIconView = tabView.findViewById<ImageView>(R.id.ivNavRecord)
         val iconView = tabView.findViewById<ImageView>(R.id.ivNavHome)
             ?: tabView.findViewById<ImageView>(R.id.ivNavProducts)
-            ?: tabView.findViewById<ImageView>(R.id.ivNavRecord)
             ?: tabView.findViewById<ImageView>(R.id.ivNavOrders)
             ?: tabView.findViewById<ImageView>(R.id.ivNavStock)
 
@@ -125,7 +144,11 @@ object BottomNavHelper {
             ?: tabView.findViewById<TextView>(R.id.tvNavStock)
 
         val activeColor = if (isActive) goldColor else hintColor
-        iconView?.imageTintList = ColorStateList.valueOf(activeColor)
+        if (recordIconView != null) {
+            recordIconView.imageTintList = ColorStateList.valueOf(whiteColor)
+        } else {
+            iconView?.imageTintList = ColorStateList.valueOf(activeColor)
+        }
         textView?.setTextColor(activeColor)
         textView?.paint?.isFakeBoldText = isActive
     }

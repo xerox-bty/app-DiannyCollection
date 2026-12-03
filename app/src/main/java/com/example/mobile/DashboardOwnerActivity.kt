@@ -3,6 +3,9 @@ package com.example.mobile
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import com.example.mobile.data.local.SessionManager
+import com.example.mobile.data.model.OrderStatus
+import com.example.mobile.data.remote.ApiSyncManager
 import com.example.mobile.data.repository.LocalOrderRepository
 import com.example.mobile.data.repository.LocalProductRepository
 import com.example.mobile.data.repository.LocalStockRepository
@@ -10,6 +13,8 @@ import com.example.mobile.data.repository.OrderRepository
 import com.example.mobile.data.repository.ProductRepository
 import com.example.mobile.data.repository.StockRepository
 import com.example.mobile.databinding.ActivityDashboardOwnerBinding
+import com.example.mobile.util.FormatUtils
+import java.util.Calendar
 
 class DashboardOwnerActivity : AppCompatActivity() {
 
@@ -25,31 +30,59 @@ class DashboardOwnerActivity : AppCompatActivity() {
 
         BottomNavHelper.setupOwnerNav(this, R.id.navHome)
 
-        setupData()
         setupClickListeners()
+        refreshDashboardData()
     }
 
-    private fun setupData() {
-        binding.tvDate.text = "RABU, 11 NOVEMBER"
-        binding.tvGreeting.text = "Selamat pagi,\nBu Dianny"
-        binding.tvTotalOrdersToday.text = "22"
-        binding.tvOrderTrend.text = "▲ 4 dari kemarin"
+    override fun onResume() {
+        super.onResume()
+        refreshDashboardData()
+        ApiSyncManager.pullAllFromServer { synced ->
+            if (synced && !isFinishing) refreshDashboardData()
+        }
+    }
 
-        val orders = orderRepo.getAllOrders()
-        binding.tvReadyToCheckCount.text = orders.count { it.status == "Siap Dicek" }.toString()
-        binding.tvWaitingCount.text = orders.count { it.status.contains("Menunggu") }.toString()
-        binding.tvConfirmedCount.text = "12"
+    private fun refreshDashboardData() {
+        val currentUser = SessionManager.getInstance().getCurrentUser()
+        val displayName = currentUser?.name ?: "Bu Dianny"
+        binding.tvDate.text = FormatUtils.todayHeaderDate()
+        binding.tvGreeting.text = "Selamat datang,\n$displayName"
+        binding.tvAvatar.text = displayName.firstOrNull()?.uppercase() ?: "D"
 
-        binding.tvStockAlertTitle.text = "${stockRepo.getOutStockCount()} habis · ${stockRepo.getLowStockCount()} menipis"
-        binding.tvTotalProducts.text = productRepo.getAllProducts().size.let { if (it < 100) 136 else it }.toString()
-        binding.tvTotalStock.text = "1.248"
+        val orders = orderRepo.getAllOrdersDetailed(includeDrafts = false)
+        val startOfToday = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val startOfYesterday = startOfToday - 86_400_000L
+
+        val todayCount = orders.count { it.waktuDibuat >= startOfToday }
+        val yesterdayCount = orders.count { it.waktuDibuat in startOfYesterday until startOfToday }
+        val diff = todayCount - yesterdayCount
+        val trendText = when {
+            diff > 0 -> "▲ $diff dari kemarin"
+            diff < 0 -> "▼ ${-diff} dari kemarin"
+            else -> "● Sama dengan kemarin"
+        }
+
+        binding.tvTotalOrdersToday.text = todayCount.toString()
+        binding.tvOrderTrend.text = trendText
+
+        binding.tvReadyToCheckCount.text = orders.count { it.status == OrderStatus.SIAP_DICEK }.toString()
+        binding.tvWaitingCount.text = orders.count { it.status == OrderStatus.MENUNGGU_BALASAN }.toString()
+        binding.tvConfirmedCount.text = orders.count { it.status == OrderStatus.TERKONFIRMASI }.toString()
+
+        binding.tvStockAlertTitle.text =
+            "${stockRepo.getOutStockCount()} habis · ${stockRepo.getLowStockCount()} menipis"
+        binding.tvTotalProducts.text = FormatUtils.formatNumber(productRepo.getAllProductsWithVariants().size)
+        binding.tvTotalStock.text = FormatUtils.formatNumber(stockRepo.getTotalStock())
     }
 
     private fun setupClickListeners() {
         binding.tvAvatar.setOnClickListener {
-            val intent = Intent(this, ProfileActivity::class.java)
-            intent.putExtra("IS_OWNER", true)
-            startActivity(intent)
+            startActivity(Intent(this, ProfileActivity::class.java).putExtra("IS_OWNER", true))
         }
 
         binding.btnQuickReport.setOnClickListener {
@@ -57,21 +90,15 @@ class DashboardOwnerActivity : AppCompatActivity() {
         }
 
         binding.btnQuickStock.setOnClickListener {
-            val intent = Intent(this, MonitorStockActivity::class.java)
-            intent.putExtra("IS_OWNER", true)
-            startActivity(intent)
+            startActivity(Intent(this, MonitorStockActivity::class.java).putExtra("IS_OWNER", true))
         }
 
         binding.cardOrdersToday.setOnClickListener {
-            val intent = Intent(this, OrderListActivity::class.java)
-            intent.putExtra("IS_OWNER", true)
-            startActivity(intent)
+            startActivity(Intent(this, OrderListActivity::class.java).putExtra("IS_OWNER", true))
         }
 
         binding.cardStockAlert.setOnClickListener {
-            val intent = Intent(this, MonitorStockActivity::class.java)
-            intent.putExtra("IS_OWNER", true)
-            startActivity(intent)
+            startActivity(Intent(this, MonitorStockActivity::class.java).putExtra("IS_OWNER", true))
         }
     }
 }

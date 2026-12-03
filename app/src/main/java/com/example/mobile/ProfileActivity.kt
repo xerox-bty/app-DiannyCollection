@@ -1,16 +1,24 @@
 package com.example.mobile
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.example.mobile.data.auth.AuthRepository
+import com.example.mobile.data.auth.FirebaseAuthRepository
+import com.example.mobile.data.local.SessionManager
+import com.example.mobile.data.repository.LocalOrderRepository
+import com.example.mobile.data.repository.OrderRepository
 import com.example.mobile.databinding.ActivityProfileBinding
+import com.example.mobile.util.PhoneWhatsAppUtils
+import com.example.mobile.util.ServerSettingsDialog
 
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityProfileBinding
+    private val authRepo: AuthRepository = FirebaseAuthRepository.getInstance()
+    private val orderRepo: OrderRepository = LocalOrderRepository.getInstance()
     private var isOwner = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,43 +26,58 @@ class ProfileActivity : AppCompatActivity() {
         binding = ActivityProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        isOwner = intent.getBooleanExtra("IS_OWNER", false)
+        isOwner = BottomNavHelper.resolveIsOwner(this)
 
         setupRoleUI()
         setupClickListeners()
     }
 
+    override fun onResume() {
+        super.onResume()
+        setupRoleUI()
+    }
+
     private fun setupRoleUI() {
+        val currentUser = SessionManager.getInstance().getCurrentUser()
+        val displayName = currentUser?.name ?: if (isOwner) "Bu Dianny" else "Anni Sukartini"
+        val displayEmail = currentUser?.email
+            ?: if (isOwner) "dianny@diannycollection.id" else "anni@diannycollection.id"
+
+        binding.tvProfileAvatar.text = displayName.firstOrNull()?.uppercase() ?: "U"
+        binding.tvProfileName.text = displayName
+        binding.tvProfileEmail.text = displayEmail
+        binding.tvProfileStatus.text = "●  Akun Aktif"
+
         if (isOwner) {
-            binding.tvProfileAvatar.text = "D"
-            binding.tvProfileName.text = "Bu Dianny"
             binding.tvProfileRoleBadge.text = "Pemilik Toko"
-            binding.tvProfileEmail.text = "dianny@diannycollection.id"
             binding.cardContactOwner.visibility = View.GONE
             binding.cardActivity.visibility = View.GONE
         } else {
-            binding.tvProfileAvatar.text = "A"
-            binding.tvProfileName.text = "Anni Sukartini"
             binding.tvProfileRoleBadge.text = "Pegawai / Admin Live"
-            binding.tvProfileEmail.text = "anni@diannycollection.id"
             binding.cardContactOwner.visibility = View.VISIBLE
             binding.cardActivity.visibility = View.VISIBLE
-            binding.tvActivityLiveCount.text = "14 pesanan"
-            binding.tvActivityConfirmedCount.text = "12 pesanan"
+            val (recordedCount, confirmedCount) =
+                orderRepo.getOrdersRecordedByUserCount(SessionManager.getInstance().currentUserId())
+            binding.tvActivityLiveCount.text = "$recordedCount pesanan"
+            binding.tvActivityConfirmedCount.text = "$confirmedCount pesanan"
         }
     }
 
     private fun setupClickListeners() {
         binding.btnBackProfile.setOnClickListener { finish() }
 
-        binding.cardContactOwner.setOnClickListener {
-            val intent = Intent(Intent.ACTION_VIEW)
-            intent.data = Uri.parse("https://api.whatsapp.com/send?phone=+6281299998888&text=Halo%20Bu%20Dianny...")
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                // Fallback
+        binding.tvProfileStatus.setOnClickListener {
+            ServerSettingsDialog.show(this) {
+                if (!isFinishing) setupRoleUI()
             }
+        }
+
+        binding.cardContactOwner.setOnClickListener {
+            PhoneWhatsAppUtils.openWhatsApp(
+                this,
+                "081299998888",
+                "Halo Bu Dianny, ini update operasional Dianny Collection."
+            )
         }
 
         binding.btnLogout.setOnClickListener {
@@ -67,6 +90,7 @@ class ProfileActivity : AppCompatActivity() {
             .setTitle("Keluar dari Akun")
             .setMessage("Apakah Anda yakin ingin keluar dari akun?")
             .setPositiveButton("Keluar") { _, _ ->
+                authRepo.logout()
                 val intent = Intent(this, LoginActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 startActivity(intent)

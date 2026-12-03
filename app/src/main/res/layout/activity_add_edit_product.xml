@@ -35,7 +35,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- JUDUL HALAMAN: TAMBAH PRODUK -->
+        <!-- JUDUL HALAMAN -->
         <TextView
             android:id="@+id/tvTitleAddProduct"
             android:layout_width="wrap_content"
@@ -50,18 +50,80 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/btnBackAddProduct" />
 
-        <!-- KOTAK UNGGAH FOTO (GARIS PUTUS-PUTUS) -->
+        <!-- RINGKASAN TOTAL STOK PRODUK DI BAGIAN ATAS -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardTotalStockSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/surface_white"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/divider_stroke"
+            app:strokeWidth="1dp"
+            app:layout_constraintTop_toBottomOf="@id/btnBackAddProduct">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Total Keseluruhan Stok Produk"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvProductVariantsMeta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
+                        android:text="0 warna · 0 varian ukuran"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvProductTotalStockBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_badge"
+                    android:backgroundTint="@color/primary_dark"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:text="0 pcs"
+                    android:textColor="@color/text_on_dark"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- KOTAK UNGGAH FOTO -->
         <LinearLayout
             android:id="@+id/boxUploadPhoto"
             android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_marginTop="20dp"
+            android:layout_height="112dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_dashed_box"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical"
-            app:layout_constraintTop_toBottomOf="@id/btnBackAddProduct">
+            app:layout_constraintTop_toBottomOf="@id/cardTotalStockSummary">
 
             <ImageView
                 android:layout_width="28dp"
@@ -93,7 +155,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/boxUploadPhoto" />
 
-        <!-- INPUT NAMA PRODUK (56dp HEIGHT / 16sp TEXT) -->
         <EditText
             android:id="@+id/etProductName"
             android:layout_width="match_parent"
@@ -135,7 +196,6 @@
             android:weightSum="2"
             app:layout_constraintTop_toBottomOf="@id/tvErrorName">
 
-            <!-- Kolom Kiri: Kode SKU -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -168,7 +228,6 @@
                     tools:text="KBY-014" />
             </LinearLayout>
 
-            <!-- Kolom Kanan: Kategori (Dropdown) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -194,16 +253,18 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="16dp">
+                    android:paddingHorizontal="14dp">
 
                     <TextView
                         android:id="@+id/tvSelectedCategory"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif"
+                        android:maxLines="1"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         tools:text="Kebaya" />
 
                     <TextView
@@ -217,175 +278,49 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- LABEL WARNA -->
-        <TextView
-            android:id="@+id/tvLabelFormColor"
-            android:layout_width="wrap_content"
+        <!-- INPUT KATEGORI KUSTOM -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCustomCategory"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="Warna Varian"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rowSkuCategory" />
+            android:layout_marginTop="12dp"
+            android:hint="Ketik Nama Kategori Baru"
+            android:visibility="gone"
+            app:boxBackgroundColor="@color/surface_white"
+            app:boxCornerRadiusBottomEnd="14dp"
+            app:boxCornerRadiusBottomStart="14dp"
+            app:boxCornerRadiusTopEnd="14dp"
+            app:boxCornerRadiusTopStart="14dp"
+            app:boxStrokeColor="@color/primary_dark"
+            app:hintTextColor="@color/text_secondary"
+            app:layout_constraintTop_toBottomOf="@id/rowSkuCategory">
 
-        <!-- PILIHAN SWATCH WARNA + TOMBOL TAMBAH WARNA (+) MIN 48dp -->
-        <LinearLayout
-            android:id="@+id/rowColorSwatches"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvLabelFormColor">
-
-            <!-- Warna 1: Marun (48dp x 48dp) -->
-            <FrameLayout
-                android:id="@+id/formSwatchMaroon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_btn_mode_live"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="4dp">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_pill_badge"
-                    android:backgroundTint="@color/swatch_maroon" />
-            </FrameLayout>
-
-            <!-- Warna 2: Hitam (48dp x 48dp) -->
-            <View
-                android:id="@+id/formSwatchBlack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/bg_pill_badge"
-                android:backgroundTint="@color/swatch_black"
-                android:clickable="true"
-                android:focusable="true" />
-
-            <!-- Tombol Tambah Warna (+) MIN 48dp -->
-            <TextView
-                android:id="@+id/btnAddColorSwatch"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/bg_chip_inactive"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:outlineProvider="none"
-                android:text="+"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCustomCategory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords"
                 android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:textSize="15sp" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- LABEL UKURAN -->
-        <TextView
-            android:id="@+id/tvLabelFormSize"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="Ukuran Varian"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rowColorSwatches" />
-
-        <!-- PILIHAN TOMBOL UKURAN (MIN 48dp x 48dp) -->
+        <!-- BARIS 2 KOLOM: HARGA & BATAS MENIPIS -->
         <LinearLayout
-            android:id="@+id/rowSizeSelector"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvLabelFormSize">
-
-            <TextView
-                android:id="@+id/formSizeS"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_pill_badge"
-                android:backgroundTint="@color/primary_dark"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="S"
-                android:textColor="@color/text_on_dark"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/formSizeM"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_pill_badge"
-                android:backgroundTint="@color/primary_dark"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="M"
-                android:textColor="@color/text_on_dark"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/formSizeL"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_pill_badge"
-                android:backgroundTint="@color/primary_dark"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="L"
-                android:textColor="@color/text_on_dark"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/formSizeXL"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_chip_inactive"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="XL"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <!-- BARIS 3 KOLOM: HARGA, STOK AWAL & BATAS MENIPIS -->
-        <LinearLayout
-            android:id="@+id/rowPriceStock"
+            android:id="@+id/rowPriceLimit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:baselineAligned="false"
             android:orientation="horizontal"
-            android:weightSum="3"
-            app:layout_constraintTop_toBottomOf="@id/rowSizeSelector">
+            android:weightSum="2"
+            app:layout_constraintTop_toBottomOf="@id/tilCustomCategory">
 
-            <!-- Kolom 1: Harga (Rp) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1.2"
                 android:orientation="vertical">
 
                 <TextView
@@ -394,7 +329,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Harga (Rp) *"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
                 <EditText
                     android:id="@+id/etProductPrice"
@@ -406,52 +341,18 @@
                     android:hint="0"
                     android:importantForAutofill="no"
                     android:inputType="number"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_hint"
                     android:textSize="16sp"
                     tools:text="185000" />
             </LinearLayout>
 
-            <!-- Kolom 2: Stok Awal -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="2dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Stok Awal"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <EditText
-                    android:id="@+id/etInitialStock"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_input_outline"
-                    android:fontFamily="sans-serif"
-                    android:hint="0"
-                    android:importantForAutofill="no"
-                    android:inputType="number"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_hint"
-                    android:textSize="16sp"
-                    tools:text="12" />
-            </LinearLayout>
-
-            <!-- Kolom 3: Batas Menipis (Default 3) -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:layout_weight="0.8"
                 android:orientation="vertical">
 
                 <TextView
@@ -460,7 +361,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Batas Menipis"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
                 <EditText
                     android:id="@+id/etLowStockLimit"
@@ -472,7 +373,7 @@
                     android:hint="3"
                     android:importantForAutofill="no"
                     android:inputType="number"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:text="3"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_hint"
@@ -491,9 +392,234 @@
             android:textSize="12sp"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rowPriceStock" />
+            app:layout_constraintTop_toBottomOf="@id/rowPriceLimit" />
 
-        <!-- TOMBOL SIMPAN PRODUK (56dp HEIGHT) -->
+        <!-- SECTION TAMBAH WARNA & ATUR UKURAN/STOK PER WARNA -->
+        <LinearLayout
+            android:id="@+id/rowColorHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintTop_toBottomOf="@id/tvErrorPrice">
+
+            <TextView
+                android:id="@+id/tvLabelFormColor"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="Tambah Varian Warna"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnOpenHsvColorPicker"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/surface_beige"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="+ Spektrum HSV"
+                android:textColor="@color/accent_gold_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvColorHelperHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif"
+            android:text="Pilih warna di bawah untuk mengatur ukuran &amp; stok khusus warna tersebut."
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            app:layout_constraintTop_toBottomOf="@id/rowColorHeader" />
+
+        <!-- SWATCH CEPAT -->
+        <LinearLayout
+            android:id="@+id/rowQuickColorSwatches"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintTop_toBottomOf="@id/tvColorHelperHint">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:text="Cepat:"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <View
+                android:id="@+id/formSwatchMaroon"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/swatch_maroon"
+                android:clickable="true"
+                android:contentDescription="Atur Warna Marun"
+                android:focusable="true" />
+
+            <View
+                android:id="@+id/formSwatchBlack"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/swatch_black"
+                android:clickable="true"
+                android:contentDescription="Atur Warna Hitam"
+                android:focusable="true" />
+
+            <View
+                android:id="@+id/formSwatchWhite"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_chip_inactive"
+                android:backgroundTint="@color/surface_white"
+                android:clickable="true"
+                android:contentDescription="Atur Warna Putih"
+                android:focusable="true" />
+
+            <View
+                android:id="@+id/formSwatchCream"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/swatch_cream"
+                android:clickable="true"
+                android:contentDescription="Atur Warna Krem"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/btnAddColorSwatch"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_chip_inactive"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:outlineProvider="none"
+                android:text="+"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- INPUT KATA KUNCI WARNA + SARAN TURUNAN WARNA -->
+        <LinearLayout
+            android:id="@+id/rowColorKeywordInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintTop_toBottomOf="@id/rowQuickColorSwatches">
+
+            <EditText
+                android:id="@+id/etColorKeyword"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input_outline"
+                android:drawableStart="@drawable/ic_search"
+                android:drawablePadding="10dp"
+                android:drawableTint="@color/text_secondary"
+                android:fontFamily="sans-serif"
+                android:hint="Ketik warna (hijau, biru, merah, cokelat)..."
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint_on_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btnAddTypedColor"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/primary_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Atur"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvColorSuggestions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@id/rowColorKeywordInput" />
+
+        <!-- DAFTAR RINGKASAN VARIAN PER WARNA (1 KARTU PER WARNA) -->
+        <TextView
+            android:id="@+id/tvLabelColorCards"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="Daftar Varian Warna"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rvColorSuggestions" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardEmptyColorVariants"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:cardBackgroundColor="@color/surface_white"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/divider_stroke"
+            app:strokeWidth="1dp"
+            app:layout_constraintTop_toBottomOf="@id/tvLabelColorCards">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="18dp"
+                android:text="Belum ada varian warna. Pilih warna di atas untuk mengatur ukuran dan stok."
+                android:textColor="@color/text_hint_on_light"
+                android:textSize="13sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvColorVariantCards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never"
+            app:layout_constraintTop_toBottomOf="@id/cardEmptyColorVariants" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveProduct"
             android:layout_width="match_parent"
@@ -510,9 +636,8 @@
             android:textStyle="bold"
             app:cornerRadius="28dp"
             app:elevation="2dp"
-            app:layout_constraintTop_toBottomOf="@id/tvErrorPrice" />
+            app:layout_constraintTop_toBottomOf="@id/rvColorVariantCards" />
 
-        <!-- TOMBOL BATAL (52dp HEIGHT) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelProduct"
             style="@style/Widget.Material3.Button.OutlinedButton"
