@@ -29,8 +29,11 @@ object ProductImageLoader {
         if (cleaned.isEmpty() || cleaned.equals("null", ignoreCase = true)) return null
 
         val lower = cleaned.lowercase()
-        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+        if (lower.startsWith("https://")) {
             return cleaned
+        }
+        if (lower.startsWith("http://")) {
+            return "https://" + cleaned.substring("http://".length)
         }
 
         if (lower.startsWith("content://") || lower.startsWith("file://")) {

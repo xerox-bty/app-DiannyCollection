@@ -26,7 +26,7 @@ object ServerSettingsDialog {
             .setTitle("Server XAMPP (MySQL API)")
             .setMessage(
                 "Wi-Fi sama dengan laptop:\n${ServerConfig.DEFAULT_BASE_URL}\n\n" +
-                    "Lewat kabel USB (adb reverse):\n${ServerConfig.USB_REVERSE_BASE_URL}"
+                    "Lewat kabel USB (adb reverse tcp:8443 tcp:443):\n${ServerConfig.USB_REVERSE_BASE_URL}"
             )
             .setView(container)
             .setPositiveButton("Simpan & Tes") { _, _ ->
