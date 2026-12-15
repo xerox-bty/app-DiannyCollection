@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.example.mobile.data.auth.UserRole
 import com.example.mobile.data.local.DiannyDbHelper
 import com.example.mobile.data.local.SessionManager
 import com.example.mobile.data.model.ItemPesananModel
@@ -39,9 +40,14 @@ object ApiSyncManager {
 
     fun pullAllFromServer(onCompleted: ((Boolean) -> Unit)? = null) {
         executor.execute {
+            val isOwner = SessionManager.getInstance().getCurrentUser()?.role == UserRole.OWNER
             val prodRes = DiannyApiClient.get("products.php")
             val orderRes = DiannyApiClient.get("orders.php")
-            val usersRes = DiannyApiClient.get("users.php")
+            val usersRes = if (isOwner) {
+                DiannyApiClient.get("users.php")
+            } else {
+                Result.failure(Exception("Bukan role owner"))
+            }
 
             if (prodRes.isFailure || orderRes.isFailure) {
                 Log.w(TAG, "Sinkronisasi pull dilewati (offline): ${prodRes.exceptionOrNull()?.message ?: orderRes.exceptionOrNull()?.message}")

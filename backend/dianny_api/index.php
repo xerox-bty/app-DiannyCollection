@@ -1,9 +1,20 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 try {
     $pdo = get_pdo();
+    $authUser = tryOptionalAuth();
+
+    if ($authUser === null) {
+        $pdo->query('SELECT 1')->fetchColumn();
+        send_json([
+            'success' => true,
+            'app' => 'Dianny Collection REST API',
+            'status' => 'connected',
+        ]);
+    }
+
     $counts = [
         'kategori' => (int)$pdo->query('SELECT COUNT(*) FROM kategori')->fetchColumn(),
         'pengguna' => (int)$pdo->query('SELECT COUNT(*) FROM pengguna')->fetchColumn(),
@@ -15,13 +26,9 @@ try {
     send_json([
         'success' => true,
         'app' => 'Dianny Collection REST API',
-        'database' => DB_NAME,
         'status' => 'connected',
         'counts' => $counts,
     ]);
 } catch (Throwable $e) {
-    send_json([
-        'success' => false,
-        'message' => 'Gagal terhubung ke MySQL: ' . $e->getMessage(),
-    ], 500);
+    send_server_error($e, 'Gagal terhubung ke layanan server.');
 }

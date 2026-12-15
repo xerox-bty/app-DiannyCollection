@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
+
+requireAuth();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     send_json(['success' => false, 'message' => 'Metode harus POST.'], 405);
@@ -109,5 +111,5 @@ try {
         'filename'  => $filename,
     ]);
 } catch (Throwable $e) {
-    send_json(['success' => false, 'message' => 'Error server saat unggah foto: ' . $e->getMessage()], 500);
+    send_server_error($e, 'Gagal mengunggah foto produk.');
 }

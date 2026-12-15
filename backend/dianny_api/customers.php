@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 function ensure_customer_fraud_columns(PDO $pdo): void {
     $cols = [];
@@ -54,6 +54,7 @@ function fetch_customers_with_stats(PDO $pdo, ?string $normalizedPhone = null): 
 }
 
 try {
+    $authUser = requireAuth();
     $pdo = get_pdo();
     ensure_customer_fraud_columns($pdo);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -79,16 +80,13 @@ try {
         $nama = trim((string)($body['nama_pelanggan'] ?? 'Pembeli'));
         $nomorWa = normalize_wa((string)($body['nomor_wa'] ?? ''));
         $catatan = isset($body['catatan_pelanggan']) ? trim((string)$body['catatan_pelanggan']) : '';
-        $actorRole = strtolower(trim((string)($body['actor_role'] ?? 'admin')));
 
         if (strlen($nomorWa) < 10) {
             send_json(['success' => false, 'message' => 'Nomor WhatsApp pelanggan tidak valid.'], 400);
         }
 
         if ($action === 'restore_normal') {
-            if ($actorRole !== 'owner') {
-                send_json(['success' => false, 'message' => 'Hanya Owner yang dapat memulihkan status pelanggan ke Normal.'], 403);
-            }
+            requireRole(['owner']);
             $stmt = $pdo->prepare(
                 "UPDATE pelanggan
                  SET status_pelanggan = 'normal', catatan_pelanggan = NULL
@@ -139,5 +137,5 @@ try {
 
     send_json(['success' => false, 'message' => 'Metode tidak didukung.'], 405);
 } catch (Throwable $e) {
-    send_json(['success' => false, 'message' => 'Error server pelanggan: ' . $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memproses data pelanggan.');
 }

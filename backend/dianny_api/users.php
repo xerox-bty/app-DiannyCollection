@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 function ensure_hp_column(PDO $pdo): void {
     $col = $pdo->query("SHOW COLUMNS FROM pengguna LIKE 'hp'")->fetch();
@@ -10,6 +10,7 @@ function ensure_hp_column(PDO $pdo): void {
 }
 
 try {
+    requireRole(['owner']);
     $pdo = get_pdo();
     ensure_hp_column($pdo);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -111,5 +112,5 @@ try {
 
     send_json(['success' => false, 'message' => 'Method tidak didukung.'], 405);
 } catch (Throwable $e) {
-    send_json(['success' => false, 'message' => $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memproses data pengguna.');
 }

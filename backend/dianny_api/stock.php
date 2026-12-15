@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 try {
+    $authUser = requireAuth();
     $pdo = get_pdo();
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -34,7 +35,7 @@ try {
         $warna = trim((string)($body['warna'] ?? ''));
         $ukuran = trim((string)($body['ukuran'] ?? ''));
         $jumlah = (int)($body['jumlah'] ?? 0);
-        $idPengguna = max(1, (int)($body['id_pengguna'] ?? 1));
+        $idPengguna = (int)$authUser['id_pengguna'];
         $keterangan = trim((string)($body['keterangan'] ?? "Restok manual +$jumlah pcs"));
 
         if ($jumlah <= 0) {
@@ -80,5 +81,5 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    send_json(['success' => false, 'message' => $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memproses data stok.');
 }

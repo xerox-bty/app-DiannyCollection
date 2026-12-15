@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 try {
+    requireRole(['owner']);
     $pdo = get_pdo();
 
     $summarySql = "SELECT
@@ -55,5 +56,5 @@ try {
         ],
     ]);
 } catch (Throwable $e) {
-    send_json(['success' => false, 'message' => $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memuat laporan penjualan.');
 }

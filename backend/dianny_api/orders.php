@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 try {
+    $authUser = requireAuth();
     $pdo = get_pdo();
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -97,15 +98,7 @@ try {
             $kodePesanan = trim((string)($body['kode_pesanan'] ?? ''));
             $namaPelanggan = trim((string)($body['nama_pelanggan'] ?? ''));
             $nomorWa = normalize_wa((string)($body['nomor_wa'] ?? ''));
-            $idPengguna = max(1, (int)($body['id_pengguna'] ?? 1));
-            $checkUser = $pdo->prepare('SELECT id_pengguna FROM pengguna WHERE id_pengguna = ? LIMIT 1');
-            $checkUser->execute([$idPengguna]);
-            if ($checkUser->fetchColumn() === false) {
-                $firstUser = $pdo->query('SELECT id_pengguna FROM pengguna ORDER BY id_pengguna ASC LIMIT 1')->fetchColumn();
-                if ($firstUser !== false) {
-                    $idPengguna = (int)$firstUser;
-                }
-            }
+            $idPengguna = (int)$authUser['id_pengguna'];
             $ekspedisi = $body['ekspedisi'] ?? 'J&T Express (Reguler)';
             $alamat = isset($body['alamat']) && trim((string)$body['alamat']) !== '' ? trim((string)$body['alamat']) : null;
             $metodeBayar = $body['metode_bayar'] ?? 'Belum dipilih';
@@ -205,7 +198,7 @@ try {
         if ($action === 'update_status') {
             $kodePesanan = trim((string)($body['kode_pesanan'] ?? ''));
             $newStatus = trim((string)($body['status_pesanan'] ?? ''));
-            $idPengguna = max(1, (int)($body['id_pengguna'] ?? 1));
+            $idPengguna = (int)$authUser['id_pengguna'];
             $allowed = ['draft', 'siap_dicek', 'menunggu_balasan', 'terkonfirmasi', 'dibatalkan'];
 
             if ($kodePesanan === '' || !in_array($newStatus, $allowed, true)) {
@@ -275,7 +268,7 @@ try {
             $kodePesanan = trim((string)($body['kode_pesanan'] ?? ''));
             $namaPelanggan = trim((string)($body['nama_pelanggan'] ?? ''));
             $nomorWa = normalize_wa((string)($body['nomor_wa'] ?? ''));
-            $idPengguna = max(1, (int)($body['id_pengguna'] ?? 1));
+            $idPengguna = (int)$authUser['id_pengguna'];
             $ekspedisi = isset($body['ekspedisi']) && trim((string)$body['ekspedisi']) !== '' ? trim((string)$body['ekspedisi']) : null;
             $alamat = isset($body['alamat']) && trim((string)$body['alamat']) !== '' ? trim((string)$body['alamat']) : null;
             $metodeBayar = isset($body['metode_bayar']) && trim((string)$body['metode_bayar']) !== '' ? trim((string)$body['metode_bayar']) : null;
@@ -435,5 +428,5 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    send_json(['success' => false, 'message' => $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memproses data pesanan.');
 }

@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth_middleware.php';
 
 try {
+    $authUser = requireAuth();
     $pdo = get_pdo();
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -78,7 +79,7 @@ try {
         $warna = trim((string)($body['warna'] ?? 'Marun'));
         $sizes = is_array($body['sizes'] ?? null) ? $body['sizes'] : ['M'];
         $stokAwal = max(0, (int)($body['stok_awal'] ?? 0));
-        $idPengguna = max(1, (int)($body['id_pengguna'] ?? 1));
+        $idPengguna = (int)$authUser['id_pengguna'];
 
         if ($namaProduk === '' || $kodeProduk === '') {
             send_json(['success' => false, 'message' => 'kode_produk dan nama_produk wajib diisi.'], 400);
@@ -186,5 +187,5 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    send_json(['success' => false, 'message' => $e->getMessage()], 500);
+    send_server_error($e, 'Gagal memproses data produk.');
 }
