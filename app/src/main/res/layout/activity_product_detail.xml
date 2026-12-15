@@ -8,14 +8,36 @@
     tools:context=".ProductDetailActivity">
 
     <!-- AREA FOTO PRODUK ATAS -->
-    <View
+    <FrameLayout
         android:id="@+id/imgProductHeader"
         android:layout_width="match_parent"
-        android:layout_height="260dp"
+        android:layout_height="290dp"
         android:background="@color/thumb_maroon"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvDetailSkuPlaceholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:letterSpacing="0.08"
+            android:paddingBottom="32dp"
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            tools:text="KBY-014" />
+
+        <ImageView
+            android:id="@+id/ivDetailProductPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Foto produk"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <!-- TOMBOL KEMBALI (<) MIN 48dp TOUCH TARGET -->
     <TextView
@@ -42,7 +64,7 @@
         android:id="@+id/scrollDetailContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="220dp"
+        android:layout_marginTop="252dp"
         android:background="@drawable/bg_detail_sheet"
         android:clipToPadding="false"
         android:overScrollMode="never"

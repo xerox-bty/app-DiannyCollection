@@ -32,11 +32,11 @@ try {
     }
 
     if ($user === null) {
-        send_json(['success' => false, 'message' => 'Akun Firebase belum terdaftar di tabel pengguna Dianny Collection.'], 404);
+        send_json(['success' => false, 'message' => 'Akun belum terdaftar di sistem Dianny Collection.'], 404);
     }
 
     if ((int)$user['aktif'] !== 1) {
-        send_json(['success' => false, 'message' => 'Akun pengguna sedang dinonaktifkan.'], 403);
+        send_json(['success' => false, 'message' => 'Akun Anda sedang dinonaktifkan oleh Owner.'], 403);
     }
 
     send_json([

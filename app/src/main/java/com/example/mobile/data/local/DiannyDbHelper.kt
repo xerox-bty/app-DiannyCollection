@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.example.mobile.data.auth.UserRole
+import com.example.mobile.data.model.ItemPesananModel
 
 class DiannyDbHelper private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
@@ -74,7 +76,13 @@ class DiannyDbHelper private constructor(context: Context) :
             CREATE TABLE pelanggan (
                 id_pelanggan INTEGER PRIMARY KEY AUTOINCREMENT,
                 nama_pelanggan TEXT NOT NULL,
-                nomor_wa TEXT NOT NULL UNIQUE
+                nomor_wa TEXT NOT NULL UNIQUE,
+                status_pelanggan TEXT NOT NULL DEFAULT 'normal' CHECK (
+                    status_pelanggan IN ('normal', 'terindikasi_penipu')
+                ),
+                catatan_pelanggan TEXT,
+                total_sukses INTEGER NOT NULL DEFAULT 0,
+                total_batal INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -151,16 +159,41 @@ class DiannyDbHelper private constructor(context: Context) :
         seedInitialData(db)
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!db.isReadOnly) {
+            ensureCustomerFraudColumns(db)
+        }
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS riwayat_stok")
-        db.execSQL("DROP TABLE IF EXISTS item_pesanan")
-        db.execSQL("DROP TABLE IF EXISTS pesanan")
-        db.execSQL("DROP TABLE IF EXISTS pelanggan")
-        db.execSQL("DROP TABLE IF EXISTS varian_produk")
-        db.execSQL("DROP TABLE IF EXISTS produk")
-        db.execSQL("DROP TABLE IF EXISTS pengguna")
-        db.execSQL("DROP TABLE IF EXISTS kategori")
-        onCreate(db)
+        if (oldVersion < 2) {
+            ensureCustomerFraudColumns(db)
+        }
+    }
+
+    fun ensureCustomerFraudColumns(db: SQLiteDatabase) {
+        val existingCols = mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(pelanggan)", null).use { c ->
+            val nameIdx = c.getColumnIndex("name")
+            while (c.moveToNext()) {
+                if (nameIdx >= 0) existingCols.add(c.getString(nameIdx).lowercase())
+            }
+        }
+        if (existingCols.isEmpty()) return
+
+        if (!existingCols.contains("status_pelanggan")) {
+            db.execSQL("ALTER TABLE pelanggan ADD COLUMN status_pelanggan TEXT NOT NULL DEFAULT 'normal'")
+        }
+        if (!existingCols.contains("catatan_pelanggan")) {
+            db.execSQL("ALTER TABLE pelanggan ADD COLUMN catatan_pelanggan TEXT")
+        }
+        if (!existingCols.contains("total_sukses")) {
+            db.execSQL("ALTER TABLE pelanggan ADD COLUMN total_sukses INTEGER NOT NULL DEFAULT 0")
+        }
+        if (!existingCols.contains("total_batal")) {
+            db.execSQL("ALTER TABLE pelanggan ADD COLUMN total_batal INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     private fun seedInitialData(db: SQLiteDatabase) {
@@ -367,9 +400,241 @@ class DiannyDbHelper private constructor(context: Context) :
         )
     }
 
+    /**
+     * Memastikan baris `pengguna` untuk sesi login aktif sudah tersedia di SQLite lokal
+     * sebelum transaksi yang mereferensikan `id_pengguna` dijalankan.
+     * Jika belum ada, menyisipkan otomatis (INSERT OR IGNORE) dari data SessionManager
+     * atau fallback ke baris pengguna valid pertama yang ada.
+     */
+    fun ensureActiveUserInDb(db: SQLiteDatabase): Long {
+        val session = runCatching { SessionManager.getInstance() }.getOrNull()
+        val currentUser = session?.getCurrentUser()
+
+        if (currentUser != null) {
+            if (currentUser.idPengguna > 0L && userExistsInDb(db, currentUser.idPengguna)) {
+                return currentUser.idPengguna
+            }
+
+            // Cek berdasarkan uid_firebase atau email agar tidak melanggar UNIQUE constraint
+            val trimmedUid = currentUser.uid.trim()
+            val trimmedEmail = currentUser.email.trim().lowercase()
+            db.rawQuery(
+                "SELECT id_pengguna FROM pengguna WHERE uid_firebase = ? OR LOWER(email) = LOWER(?) LIMIT 1",
+                arrayOf(trimmedUid, trimmedEmail)
+            ).use { c ->
+                if (c.moveToFirst()) {
+                    val matchedId = c.getLong(0)
+                    if (matchedId != currentUser.idPengguna) {
+                        session.saveUser(currentUser.copy(idPengguna = matchedId))
+                    }
+                    return matchedId
+                }
+            }
+
+            // Sisipkan otomatis dari data sesi aktif
+            val safeUid = trimmedUid.ifBlank { "uid_session_${currentUser.idPengguna}" }
+            val safeEmail = trimmedEmail.ifBlank { "admin_${currentUser.idPengguna}@diannycollection.id" }
+            val safeName = currentUser.name.trim().ifBlank { "Admin" }
+            val safeRole = if (currentUser.role == UserRole.OWNER) "owner" else "admin"
+
+            val cv = ContentValues().apply {
+                if (currentUser.idPengguna > 0L) put("id_pengguna", currentUser.idPengguna)
+                put("uid_firebase", safeUid)
+                put("nama", safeName)
+                put("email", safeEmail)
+                put("peran", safeRole)
+                put("aktif", 1)
+            }
+            val insertedId = db.insertWithOnConflict("pengguna", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
+            if (insertedId > 0L) {
+                if (insertedId != currentUser.idPengguna) {
+                    session.saveUser(currentUser.copy(idPengguna = insertedId))
+                }
+                return insertedId
+            }
+
+            if (currentUser.idPengguna > 0L && userExistsInDb(db, currentUser.idPengguna)) {
+                return currentUser.idPengguna
+            }
+        }
+
+        // Fallback ke pengguna valid pertama yang tersedia di SQLite lokal
+        db.rawQuery("SELECT id_pengguna FROM pengguna ORDER BY id_pengguna ASC LIMIT 1", null).use { c ->
+            if (c.moveToFirst()) return c.getLong(0)
+        }
+
+        // Emergency seed jika tabel pengguna kosong sama sekali
+        val fallbackId = db.insertWithOnConflict(
+            "pengguna",
+            null,
+            ContentValues().apply {
+                put("uid_firebase", "uid_fallback_admin")
+                put("nama", "Admin")
+                put("email", "admin_local@diannycollection.id")
+                put("peran", "admin")
+                put("aktif", 1)
+            },
+            SQLiteDatabase.CONFLICT_IGNORE
+        )
+        return if (fallbackId > 0L) fallbackId else 1L
+    }
+
+    fun userExistsInDb(db: SQLiteDatabase, userId: Long): Boolean {
+        if (userId <= 0L) return false
+        db.rawQuery("SELECT 1 FROM pengguna WHERE id_pengguna = ? LIMIT 1", arrayOf(userId.toString())).use {
+            return it.moveToFirst()
+        }
+    }
+
+    fun customerExistsInDb(db: SQLiteDatabase, customerId: Long?): Boolean {
+        if (customerId == null || customerId <= 0L) return false
+        db.rawQuery("SELECT 1 FROM pelanggan WHERE id_pelanggan = ? LIMIT 1", arrayOf(customerId.toString())).use {
+            return it.moveToFirst()
+        }
+    }
+
+    fun orderExistsInDb(db: SQLiteDatabase, orderId: Long?): Boolean {
+        if (orderId == null || orderId <= 0L) return false
+        db.rawQuery("SELECT 1 FROM pesanan WHERE id_pesanan = ? LIMIT 1", arrayOf(orderId.toString())).use {
+            return it.moveToFirst()
+        }
+    }
+
+    fun variantExistsInDb(db: SQLiteDatabase, variantId: Long): Boolean {
+        if (variantId <= 0L) return false
+        db.rawQuery("SELECT 1 FROM varian_produk WHERE id_varian = ? LIMIT 1", arrayOf(variantId.toString())).use {
+            return it.moveToFirst()
+        }
+    }
+
+    /**
+     * Memastikan baris induk `produk` dan `varian_produk` tersedia di SQLite lokal
+     * sebelum `INSERT INTO item_pesanan`. Jika item berasal dari data server terbaru
+     * yang belum masuk cache lokal, baris induk dibuat otomatis via INSERT OR IGNORE.
+     */
+    fun ensureVariantExistsInDb(db: SQLiteDatabase, item: ItemPesananModel): Long {
+        if (item.idVarian > 0L && variantExistsInDb(db, item.idVarian)) return item.idVarian
+
+        val cleanProductName = item.namaProduk.trim().ifEmpty { "Produk #${item.idVarian}" }
+        val cleanColor = item.warna.trim().ifEmpty { "Standar" }
+        val cleanSize = item.ukuran.trim().ifEmpty { "All Size" }
+
+        // 0. Jika id_varian <= 0 atau belum ketemu, cari berdasarkan (nama_produk, warna, ukuran)
+        db.rawQuery(
+            """
+            SELECT v.id_varian
+            FROM varian_produk v
+            INNER JOIN produk p ON p.id_produk = v.id_produk
+            WHERE LOWER(p.nama_produk) = LOWER(?)
+              AND LOWER(v.warna) = LOWER(?)
+              AND LOWER(v.ukuran) = LOWER(?)
+            LIMIT 1
+            """.trimIndent(),
+            arrayOf(cleanProductName, cleanColor, cleanSize)
+        ).use { c ->
+            if (c.moveToFirst()) return c.getLong(0)
+        }
+
+        // 1. Pastikan kategori tersedia
+        var categoryId = -1L
+        db.rawQuery("SELECT id_kategori FROM kategori ORDER BY id_kategori ASC LIMIT 1", null).use { c ->
+            if (c.moveToFirst()) categoryId = c.getLong(0)
+        }
+        if (categoryId <= 0L) {
+            categoryId = db.insertWithOnConflict(
+                "kategori",
+                null,
+                ContentValues().apply { put("nama_kategori", "Umum") },
+                SQLiteDatabase.CONFLICT_IGNORE
+            )
+            if (categoryId <= 0L) {
+                db.rawQuery("SELECT id_kategori FROM kategori LIMIT 1", null).use { c ->
+                    if (c.moveToFirst()) categoryId = c.getLong(0)
+                }
+            }
+        }
+
+        // 2. Cari atau buat baris `produk` induk
+        var productId = -1L
+        db.rawQuery(
+            "SELECT id_produk FROM produk WHERE LOWER(nama_produk) = LOWER(?) LIMIT 1",
+            arrayOf(cleanProductName)
+        ).use { c ->
+            if (c.moveToFirst()) productId = c.getLong(0)
+        }
+        if (productId <= 0L) {
+            val syncSku = "SYNC-VAR-${if (item.idVarian > 0L) item.idVarian else System.currentTimeMillis()}"
+            productId = db.insertWithOnConflict(
+                "produk",
+                null,
+                ContentValues().apply {
+                    put("kode_produk", syncSku)
+                    put("nama_produk", cleanProductName)
+                    put("id_kategori", categoryId)
+                    put("harga", item.hargaSatuan.coerceAtLeast(0L))
+                    put("batas_stok_menipis", 3)
+                    put("aktif", 1)
+                },
+                SQLiteDatabase.CONFLICT_IGNORE
+            )
+            if (productId <= 0L) {
+                db.rawQuery(
+                    "SELECT id_produk FROM produk WHERE kode_produk = ? OR LOWER(nama_produk) = LOWER(?) LIMIT 1",
+                    arrayOf(syncSku, cleanProductName)
+                ).use { c ->
+                    if (c.moveToFirst()) productId = c.getLong(0)
+                }
+            }
+        }
+
+        // 3. Sisipkan `varian_produk` dengan ID varian asli jika memungkinkan
+        val insertedVariantId = db.insertWithOnConflict(
+            "varian_produk",
+            null,
+            ContentValues().apply {
+                if (item.idVarian > 0L) put("id_varian", item.idVarian)
+                put("id_produk", productId)
+                put("warna", cleanColor)
+                put("ukuran", cleanSize)
+                put("jumlah_stok", item.jumlah.coerceAtLeast(1))
+                put("aktif", 1)
+            },
+            SQLiteDatabase.CONFLICT_IGNORE
+        )
+        if (insertedVariantId > 0L) return insertedVariantId
+        if (item.idVarian > 0L && variantExistsInDb(db, item.idVarian)) return item.idVarian
+
+        // Jika bentrok UNIQUE (id_produk, warna, ukuran), gunakan id_varian yang sudah ada
+        db.rawQuery(
+            "SELECT id_varian FROM varian_produk WHERE id_produk = ? AND LOWER(warna) = LOWER(?) AND LOWER(ukuran) = LOWER(?) LIMIT 1",
+            arrayOf(productId.toString(), cleanColor, cleanSize)
+        ).use { c ->
+            if (c.moveToFirst()) return c.getLong(0)
+        }
+        return item.idVarian
+    }
+
+    fun buildForeignKeyDiagnostic(
+        db: SQLiteDatabase,
+        userId: Long,
+        customerId: Long?,
+        orderId: Long?,
+        items: List<ItemPesananModel>
+    ): String {
+        val userOk = userExistsInDb(db, userId)
+        val custOk = customerId == null || customerExistsInDb(db, customerId)
+        val orderOk = orderId == null || orderExistsInDb(db, orderId)
+        val variantDiag = items.joinToString(", ") {
+            "id_varian=${it.idVarian}(exists=${variantExistsInDb(db, it.idVarian)})"
+        }
+        return "FK Diagnostic -> id_pengguna=$userId(exists=$userOk), " +
+            "id_pelanggan=$customerId(exists=$custOk), " +
+            "id_pesanan=$orderId(exists=$orderOk), items=[$variantDiag]"
+    }
+
     companion object {
         private const val DB_NAME = "dianny_collection.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
 
         @Volatile
         private var instance: DiannyDbHelper? = null

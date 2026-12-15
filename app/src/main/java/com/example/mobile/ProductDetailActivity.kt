@@ -1,15 +1,20 @@
 package com.example.mobile
 
+import android.app.Dialog
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -20,10 +25,12 @@ import com.example.mobile.data.model.VarianProduk
 import com.example.mobile.data.repository.LocalProductRepository
 import com.example.mobile.data.repository.ProductRepository
 import com.example.mobile.databinding.ActivityProductDetailBinding
+import com.example.mobile.ui.ProductAdapter
 import com.example.mobile.util.ColorPaletteHelper
 import com.example.mobile.util.FormatUtils
+import com.example.mobile.util.ProductImageLoader
 
-class ProductDetailActivity : AppCompatActivity() {
+class ProductDetailActivity : BaseActivity() {
 
     private lateinit var binding: ActivityProductDetailBinding
     private val productRepo: ProductRepository = LocalProductRepository.getInstance()
@@ -81,6 +88,17 @@ class ProductDetailActivity : AppCompatActivity() {
     }
 
     private fun bindProductHeader(item: ProdukWithVarian) {
+        val (bgColorInt, skuTextColorInt) = ProductAdapter.resolveCategoryPlaceholderColors(item.namaKategori)
+        binding.imgProductHeader.setBackgroundColor(bgColorInt)
+        binding.tvDetailSkuPlaceholder.text = item.kodeProduk
+        binding.tvDetailSkuPlaceholder.setTextColor(skuTextColorInt)
+        ProductImageLoader.loadInto(
+            imageView = binding.ivDetailProductPhoto,
+            rawPath = item.pathFoto,
+            placeholderView = binding.tvDetailSkuPlaceholder,
+            centerCrop = true
+        )
+
         binding.tvCategorySku.text = "${item.namaKategori.uppercase()} · ${item.kodeProduk}"
         binding.tvDetailProductName.text = item.namaProduk
         binding.tvDetailProductPrice.text = FormatUtils.formatRupiah(item.harga)
@@ -241,6 +259,13 @@ class ProductDetailActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         binding.btnBackDetail.setOnClickListener { finish() }
 
+        binding.ivDetailProductPhoto.setOnClickListener {
+            val photoPath = product?.pathFoto
+            if (!photoPath.isNullOrBlank()) {
+                showFullPhotoDialog(photoPath)
+            }
+        }
+
         binding.btnMinusQty.setOnClickListener {
             if (selectedQty > 1) {
                 selectedQty--
@@ -286,6 +311,40 @@ class ProductDetailActivity : AppCompatActivity() {
         val colors = current.varians.map { it.warna }.distinct()
         bindColorSwatches(colors)
         bindSizesForSelectedColor(current)
+    }
+
+    private fun showFullPhotoDialog(photoPath: String) {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val container = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#E6000000"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setOnClickListener { dialog.dismiss() }
+        }
+        val fullImage = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Pratinjau foto produk penuh"
+        }
+        container.addView(fullImage)
+        dialog.setContentView(container)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        dialog.show()
+        ProductImageLoader.loadInto(
+            imageView = fullImage,
+            rawPath = photoPath,
+            placeholderView = null,
+            centerCrop = false
+        )
     }
 
     companion object {

@@ -96,11 +96,35 @@
             android:paddingVertical="10dp"
             android:text="Email atau kata sandi tidak sesuai."
             android:textColor="@color/status_red"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvTitleMasuk" />
+
+        <!-- TOMBOL KIRIM ULANG EMAIL VERIFIKASI (MUNCUL JIKA EMAIL BELUM TERVERIFIKASI) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResendVerification"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="28dp"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Kirim Ulang Verifikasi Email"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_gold_text"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="22dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvLoginError"
+            app:strokeColor="@color/accent_gold_text"
+            app:strokeWidth="1.2dp" />
 
         <!-- Label Email -->
         <TextView
@@ -114,7 +138,7 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvLoginError" />
+            app:layout_constraintTop_toBottomOf="@id/btnResendVerification" />
 
         <!-- Input Email (16sp Input Text) -->
         <com.google.android.material.textfield.TextInputLayout

@@ -46,22 +46,44 @@
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnDateFilterOrder"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="10dp"
+                    android:id="@+id/btnOpenCustomersOrder"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="@color/surface_white"
-                    app:cardCornerRadius="24dp"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/divider_stroke"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Daftar Pelanggan"
+                        android:src="@drawable/ic_manage_admin"
+                        app:tint="@color/text_primary" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnDateFilterOrder"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="22dp"
                     app:cardElevation="1dp"
                     app:strokeColor="@color/divider_stroke"
                     app:strokeWidth="1dp">
 
                     <ImageView
                         android:id="@+id/ivDateFilterOrder"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="Filter Tanggal Pesanan"
                         android:src="@drawable/ic_calendar"
@@ -70,19 +92,19 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnSearchOrder"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="@color/surface_white"
-                    app:cardCornerRadius="24dp"
+                    app:cardCornerRadius="22dp"
                     app:cardElevation="1dp"
                     app:strokeColor="@color/divider_stroke"
                     app:strokeWidth="1dp">
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="Cari Pesanan"
                         android:src="@drawable/ic_search"
@@ -156,6 +178,25 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <!-- FILTER ADMIN (KHUSUS OWNER) -->
+            <TextView
+                android:id="@+id/btnFilterOrderAdmin"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/surface_white"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Admin: Semua Admin ▾"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <!-- FILTER STATUS PESANAN -->
             <HorizontalScrollView

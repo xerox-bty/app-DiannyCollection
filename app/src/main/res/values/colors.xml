@@ -8,16 +8,18 @@
     <color name="accent_gold_light">#F8D5E2</color>     <!-- Soft Pink Highlight & Subdued Accents -->
 
     <!-- Warna Latar & Permukaan (Background & Surface) -->
-    <color name="bg_cream">#F5F7FA</color>              <!-- Background Utama Screen (Clean Off-White) -->
-    <color name="surface_white">#FFFFFF</color>         <!-- Card Surface, Input Field, Sheet Background -->
+    <color name="bg_cream">#F8FAFC</color>              <!-- Background Utama Screen (Soft White) -->
+    <color name="surface_white">#FFFFFF</color>         <!-- Input Field, BottomSheet, White Pills -->
+    <color name="card_surface">#DCE3EC</color>          <!-- Warna Permukaan Standar Seluruh Card -->
+    <color name="card_stroke">#CBD5E1</color>           <!-- Garis Tepi Tipis 1dp Card -->
     <color name="surface_beige">#E8EEF4</color>         <!-- Chip Inactive, Unselected Tabs, Avatar Background -->
-    <color name="divider_stroke">#D4DCE5</color>        <!-- Card & Input Stroke Borders -->
+    <color name="divider_stroke">#CBD5E1</color>        <!-- Card & Input Stroke Borders -->
 
     <!-- Warna Teks (Typography) -->
-    <color name="text_primary">#0D222F</color>          <!-- Primary Titles & Body Text (Contrast > 7:1) -->
-    <color name="text_secondary">#4D5963</color>        <!-- Subtitles, Field Labels, Category -->
-    <color name="text_hint">#8F9DAA</color>             <!-- Input Placeholders di atas gelap -->
-    <color name="text_hint_on_light">#5A6872</color>    <!-- Placeholder Input & Teks Sekunder di atas Latar Terang (Contrast 5.46:1 vs white) -->
+    <color name="text_primary">#0F172A</color>          <!-- Primary Titles & Body Text (Contrast > 7:1) -->
+    <color name="text_secondary">#475569</color>        <!-- Subtitles, Field Labels, Category -->
+    <color name="text_hint">#94A3B8</color>             <!-- Input Placeholders & Nav Inactive di atas gelap -->
+    <color name="text_hint_on_light">#475569</color>    <!-- Placeholder Input & Teks Sekunder di atas Latar Terang -->
     <color name="text_on_dark">#FFFFFF</color>          <!-- Text on Dark Cards & Primary Buttons -->
     <color name="text_gold">#F178A1</color>             <!-- Accent Pink Text di atas Latar Gelap -->
 

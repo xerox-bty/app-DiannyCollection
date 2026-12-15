@@ -11,6 +11,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -28,10 +30,12 @@ import com.example.mobile.databinding.ActivityMonitorStockBinding
 import com.example.mobile.databinding.DialogCategoryFilterBinding
 import com.example.mobile.util.ColorPaletteHelper
 import com.example.mobile.util.FormatUtils
+import com.example.mobile.util.KeyboardVisibilityHelper
+import com.example.mobile.util.ProductImageLoader
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 
-class MonitorStockActivity : AppCompatActivity() {
+class MonitorStockActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMonitorStockBinding
     private val stockRepo: StockRepository = LocalStockRepository.getInstance()
@@ -51,6 +55,13 @@ class MonitorStockActivity : AppCompatActivity() {
 
         setupClickListeners()
         setupSearchWatcher()
+        attachKeyboardNavbarHider(
+            rootView = binding.root,
+            bottomNavView = findViewById(R.id.bottomNavAdmin) ?: findViewById(R.id.bottomNavOwner),
+            scrollContentToPad = binding.scrollMonitorStock.getChildAt(0)
+        )
+        KeyboardVisibilityHelper.markKeepKeyboardOnTap(binding.btnClearStockSearch)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(binding.scrollMonitorStock, binding.etSearchStock, topOffsetDp = 48)
         updateCategoryButtonUI()
         refreshStockView()
     }
@@ -268,11 +279,17 @@ class MonitorStockActivity : AppCompatActivity() {
         }
 
         val thumb = MaterialCardView(this).apply {
-            val size = FormatUtils.dp(this@MonitorStockActivity, 48)
+            val size = FormatUtils.dp(this@MonitorStockActivity, 52)
             layoutParams = LinearLayout.LayoutParams(size, size)
-            radius = FormatUtils.dp(this@MonitorStockActivity, 14).toFloat()
+            radius = FormatUtils.dp(this@MonitorStockActivity, 12).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(ContextCompat.getColor(this@MonitorStockActivity, thumbBg))
+        }
+        val thumbStack = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
         }
         val tvCount = TextView(this).apply {
             text = item.jumlahStok.toString()
@@ -280,12 +297,23 @@ class MonitorStockActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(ContextCompat.getColor(this@MonitorStockActivity, countColor))
-            layoutParams = ViewGroup.LayoutParams(
+            layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-        thumb.addView(tvCount)
+        val ivPhoto = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Foto ${item.namaProduk}"
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        thumbStack.addView(tvCount)
+        thumbStack.addView(ivPhoto)
+        thumb.addView(thumbStack)
         row.addView(thumb)
 
         val textCol = LinearLayout(this).apply {
@@ -307,9 +335,45 @@ class MonitorStockActivity : AppCompatActivity() {
             textSize = 12f
             setTextColor(ContextCompat.getColor(this@MonitorStockActivity, R.color.text_secondary))
         }
+        val stockBadgeText = when {
+            item.isOut -> "●  Habis (0 pcs)"
+            item.isLow -> "●  Sisa ${item.jumlahStok} pcs"
+            else -> "●  Stok ${item.jumlahStok} pcs"
+        }
+        val tvStockPill = TextView(this).apply {
+            text = stockBadgeText
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MonitorStockActivity, countColor))
+            setBackgroundResource(R.drawable.bg_pill_badge)
+            backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MonitorStockActivity, thumbBg))
+            setPadding(
+                FormatUtils.dp(this@MonitorStockActivity, 8),
+                FormatUtils.dp(this@MonitorStockActivity, 2),
+                FormatUtils.dp(this@MonitorStockActivity, 8),
+                FormatUtils.dp(this@MonitorStockActivity, 2)
+            )
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = FormatUtils.dp(this@MonitorStockActivity, 4)
+            }
+        }
         textCol.addView(tvName)
         textCol.addView(tvSku)
+        textCol.addView(tvStockPill)
         row.addView(textCol)
+
+        ProductImageLoader.loadInto(
+            imageView = ivPhoto,
+            rawPath = item.pathFoto,
+            placeholderView = tvCount,
+            centerCrop = true
+        ) { loaded ->
+            tvStockPill.visibility = if (loaded) View.VISIBLE else View.GONE
+        }
 
         if (!isOwner) {
             val btnRestock = TextView(this).apply {

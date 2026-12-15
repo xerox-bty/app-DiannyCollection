@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0C2230"
+    tools:context=".SplashActivity">
+
+    <!-- Layer 1: Foto Butik Asli di Bagian Atas (48% tinggi layar) -->
+    <ImageView
+        android:id="@+id/iv_boutique"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="Foto Butik Dianny Collection"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_boutique_header"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.48"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Layer 2: Overlay Gradasi Persis Seukuran Foto, Memudar ke #0C2230 Solid di Tepi Bawah -->
+    <View
+        android:id="@+id/view_gradient_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/gradient_splash_overlay"
+        app:layout_constraintBottom_toBottomOf="@id/iv_boutique"
+        app:layout_constraintEnd_toEndOf="@id/iv_boutique"
+        app:layout_constraintStart_toStartOf="@id/iv_boutique"
+        app:layout_constraintTop_toTopOf="@id/iv_boutique" />
+
+    <!-- Grup Logo & Tipografi Presisi di Tengah Layar (Vertical Bias 0.52) -->
+    <LinearLayout
+        android:id="@+id/layoutSplashCenter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.52">
+
+        <ImageView
+            android:id="@+id/ivSplashLogo"
+            android:layout_width="116dp"
+            android:layout_height="116dp"
+            android:contentDescription="Logo Monogram DICORA"
+            android:src="@drawable/ic_logo_dicora" />
+
+        <TextView
+            android:id="@+id/tvSplashTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:letterSpacing="0.12"
+            android:text="DICORA"
+            android:textColor="#FFFFFF"
+            android:textSize="38sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:maxWidth="300dp"
+            android:text="Pengelolaan Penjualan, Pemesanan, dan\nPersediaan Produk pada Dianny Collection"
+            android:textColor="#E2E8F0"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Footer di Bagian Bawah -->
+    <TextView
+        android:id="@+id/tvSplashFooter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="32dp"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.04"
+        android:text="Dianny C."
+        android:textColor="#CBD5E1"
+        android:textSize="13sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

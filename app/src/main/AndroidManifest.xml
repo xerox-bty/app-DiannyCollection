@@ -26,39 +26,66 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Mobile">
 
-        <!-- LAUNCHER ACTIVITY: LOGIN -->
+        <!-- LAUNCHER ACTIVITY: SPLASH SCREEN DICORA -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.Mobile"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.Mobile">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
+        <!-- LOGIN -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Mobile"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- SINGLE-ACTIVITY MAIN HOSTS (CACHED FRAGMENTS) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".OwnerMainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- OWNER ACTIVITIES -->
         <activity
             android:name=".DashboardOwnerActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".SalesReportActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ManageAdminActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- ADMIN ACTIVITIES -->
         <activity
             android:name=".DashboardAdminActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ProductListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ProductDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AddEditProductActivity"
@@ -73,19 +100,28 @@
         <!-- SHARED ACTIVITIES -->
         <activity
             android:name=".MonitorStockActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".OrderListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".OrderDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".CustomerListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ProfileActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
     </application>
 

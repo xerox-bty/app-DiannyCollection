@@ -9,6 +9,7 @@ import com.example.mobile.data.model.StockChangeType
 import com.example.mobile.data.model.VarianProduk
 import com.example.mobile.data.model.VariantStockInput
 import com.example.mobile.data.remote.ApiSyncManager
+import com.example.mobile.util.DataChangeTracker
 
 interface ProductRepository {
     fun getCategories(): List<Kategori>
@@ -246,7 +247,7 @@ class LocalProductRepository private constructor() : ProductRepository {
             db.beginTransaction()
 
             val categoryId = getOrCreateCategoryId(categoryName)
-            val userId = SessionManager.getInstance().currentUserId()
+            val userId = dbHelper.ensureActiveUserInDb(db)
             val now = System.currentTimeMillis()
 
             val savedProductId: Long = if (productId == null || productId <= 0L) {
@@ -366,6 +367,7 @@ class LocalProductRepository private constructor() : ProductRepository {
             }
 
             db.setTransactionSuccessful()
+            DataChangeTracker.markProductsChanged()
             val firstVariant = cleanedVariants.first()
             ApiSyncManager.pushProductAsync(
                 productId = productId,

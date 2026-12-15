@@ -20,12 +20,60 @@ object BottomNavHelper {
         }
     }
 
+    fun bindAdminTabs(
+        activity: Activity,
+        initialActiveId: Int,
+        onTabSelected: (Int) -> Unit
+    ) {
+        val root = activity.findViewById<View>(R.id.bottomNavAdmin) ?: activity.window.decorView
+        val tabIds = listOf(R.id.navHome, R.id.navProducts, R.id.navRecord, R.id.navOrders, R.id.navStock)
+        highlightAdminBar(activity, initialActiveId)
+        tabIds.forEach { tabId ->
+            root.findViewById<View>(tabId)?.setOnClickListener {
+                onTabSelected(tabId)
+            }
+        }
+    }
+
+    fun highlightAdminBar(activity: Activity, activeItemId: Int) {
+        val root = activity.findViewById<View>(R.id.bottomNavAdmin) ?: activity.window.decorView
+        highlightAdminTab(activity, root.findViewById(R.id.navHome), activeItemId == R.id.navHome)
+        highlightAdminTab(activity, root.findViewById(R.id.navProducts), activeItemId == R.id.navProducts)
+        highlightAdminTab(activity, root.findViewById(R.id.navRecord), activeItemId == R.id.navRecord)
+        highlightAdminTab(activity, root.findViewById(R.id.navOrders), activeItemId == R.id.navOrders)
+        highlightAdminTab(activity, root.findViewById(R.id.navStock), activeItemId == R.id.navStock)
+    }
+
+    fun bindOwnerTabs(
+        activity: Activity,
+        initialActiveId: Int,
+        onTabSelected: (Int) -> Unit
+    ) {
+        val root = activity.findViewById<View>(R.id.bottomNavOwner) ?: activity.window.decorView
+        val tabIds = listOf(R.id.navHome, R.id.navOrders, R.id.navStock, R.id.navReport)
+        highlightOwnerBar(activity, initialActiveId)
+        tabIds.forEach { tabId ->
+            root.findViewById<View>(tabId)?.setOnClickListener {
+                onTabSelected(tabId)
+            }
+        }
+    }
+
+    fun highlightOwnerBar(activity: Activity, activeItemId: Int) {
+        val root = activity.findViewById<View>(R.id.bottomNavOwner) ?: activity.window.decorView
+        highlightOwnerTab(activity, root.findViewById(R.id.navHome), activeItemId == R.id.navHome)
+        highlightOwnerTab(activity, root.findViewById(R.id.navOrders), activeItemId == R.id.navOrders)
+        highlightOwnerTab(activity, root.findViewById(R.id.navStock), activeItemId == R.id.navStock)
+        highlightOwnerTab(activity, root.findViewById(R.id.navReport), activeItemId == R.id.navReport)
+    }
+
     fun setupAdminNav(activity: Activity, activeItemId: Int) {
-        val navHome = activity.findViewById<View>(R.id.navHome)
-        val navProducts = activity.findViewById<View>(R.id.navProducts)
-        val navRecord = activity.findViewById<View>(R.id.navRecord)
-        val navOrders = activity.findViewById<View>(R.id.navOrders)
-        val navStock = activity.findViewById<View>(R.id.navStock)
+        val root = activity.findViewById<View>(R.id.bottomNavAdmin) ?: activity.window.decorView
+        val navHome = root.findViewById<View>(R.id.navHome)
+        val navProducts = root.findViewById<View>(R.id.navProducts)
+        val navRecord = root.findViewById<View>(R.id.navRecord)
+        val navOrders = root.findViewById<View>(R.id.navOrders)
+        val navStock = root.findViewById<View>(R.id.navStock)
 
         highlightAdminTab(activity, navHome, activeItemId == R.id.navHome)
         highlightAdminTab(activity, navProducts, activeItemId == R.id.navProducts)
@@ -70,10 +118,11 @@ object BottomNavHelper {
     }
 
     fun setupOwnerNav(activity: Activity, activeItemId: Int) {
-        val navHome = activity.findViewById<View>(R.id.navHome)
-        val navOrders = activity.findViewById<View>(R.id.navOrders)
-        val navStock = activity.findViewById<View>(R.id.navStock)
-        val navReport = activity.findViewById<View>(R.id.navReport)
+        val root = activity.findViewById<View>(R.id.bottomNavOwner) ?: activity.window.decorView
+        val navHome = root.findViewById<View>(R.id.navHome)
+        val navOrders = root.findViewById<View>(R.id.navOrders)
+        val navStock = root.findViewById<View>(R.id.navStock)
+        val navReport = root.findViewById<View>(R.id.navReport)
 
         highlightOwnerTab(activity, navHome, activeItemId == R.id.navHome)
         highlightOwnerTab(activity, navOrders, activeItemId == R.id.navOrders)
@@ -127,8 +176,7 @@ object BottomNavHelper {
 
     private fun highlightAdminTab(activity: Activity, tabView: View?, isActive: Boolean) {
         if (tabView == null) return
-        val goldColor = ContextCompat.getColor(activity, R.color.accent_gold)
-        val hintColor = ContextCompat.getColor(activity, R.color.text_hint)
+        val colorSelector = ContextCompat.getColorStateList(activity, R.color.nav_item_color_selector)
         val whiteColor = ContextCompat.getColor(activity, android.R.color.white)
 
         val recordIconView = tabView.findViewById<ImageView>(R.id.ivNavRecord)
@@ -143,20 +191,23 @@ object BottomNavHelper {
             ?: tabView.findViewById<TextView>(R.id.tvNavOrders)
             ?: tabView.findViewById<TextView>(R.id.tvNavStock)
 
-        val activeColor = if (isActive) goldColor else hintColor
+        tabView.isSelected = isActive
         if (recordIconView != null) {
             recordIconView.imageTintList = ColorStateList.valueOf(whiteColor)
         } else {
-            iconView?.imageTintList = ColorStateList.valueOf(activeColor)
+            iconView?.imageTintList = colorSelector
+            iconView?.isSelected = isActive
         }
-        textView?.setTextColor(activeColor)
+        if (colorSelector != null) {
+            textView?.setTextColor(colorSelector)
+        }
+        textView?.isSelected = isActive
         textView?.paint?.isFakeBoldText = isActive
     }
 
     private fun highlightOwnerTab(activity: Activity, tabView: View?, isActive: Boolean) {
         if (tabView == null) return
-        val goldColor = ContextCompat.getColor(activity, R.color.accent_gold)
-        val hintColor = ContextCompat.getColor(activity, R.color.text_hint)
+        val colorSelector = ContextCompat.getColorStateList(activity, R.color.nav_item_color_selector)
 
         val iconView = tabView.findViewById<ImageView>(R.id.ivNavHome)
             ?: tabView.findViewById<ImageView>(R.id.ivNavOrders)
@@ -168,9 +219,13 @@ object BottomNavHelper {
             ?: tabView.findViewById<TextView>(R.id.tvNavStock)
             ?: tabView.findViewById<TextView>(R.id.tvNavReport)
 
-        val activeColor = if (isActive) goldColor else hintColor
-        iconView?.imageTintList = ColorStateList.valueOf(activeColor)
-        textView?.setTextColor(activeColor)
+        tabView.isSelected = isActive
+        iconView?.imageTintList = colorSelector
+        iconView?.isSelected = isActive
+        if (colorSelector != null) {
+            textView?.setTextColor(colorSelector)
+        }
+        textView?.isSelected = isActive
         textView?.paint?.isFakeBoldText = isActive
     }
 }

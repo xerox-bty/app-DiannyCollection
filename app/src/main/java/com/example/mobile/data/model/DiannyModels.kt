@@ -71,7 +71,8 @@ data class VarianStokDetail(
     val ukuran: String,
     val harga: Long,
     val jumlahStok: Int,
-    val batasStokMenipis: Int
+    val batasStokMenipis: Int,
+    val pathFoto: String? = null
 ) {
     val isOut: Boolean get() = jumlahStok <= 0
     val isLow: Boolean get() = jumlahStok in 1..batasStokMenipis
@@ -82,8 +83,20 @@ data class VarianStokDetail(
 data class Pelanggan(
     val idPelanggan: Long,
     val namaPelanggan: String,
-    val nomorWa: String
-)
+    val nomorWa: String,
+    val statusPelanggan: String = STATUS_NORMAL,
+    val catatanPelanggan: String? = null,
+    val totalSukses: Int = 0,
+    val totalBatal: Int = 0
+) {
+    val isSuspectedFraud: Boolean
+        get() = statusPelanggan.equals(STATUS_SUSPECTED_FRAUD, ignoreCase = true)
+
+    companion object {
+        const val STATUS_NORMAL = "normal"
+        const val STATUS_SUSPECTED_FRAUD = "terindikasi_penipu"
+    }
+}
 
 data class ItemPesananModel(
     val idItem: Long = 0L,
@@ -106,6 +119,7 @@ data class PesananWithItems(
     val namaPelanggan: String,
     val nomorWa: String,
     val idPengguna: Long,
+    val namaAdmin: String = "Admin",
     val status: OrderStatus,
     val ekspedisi: String?,
     val alamat: String?,
@@ -114,8 +128,27 @@ data class PesananWithItems(
     val catatan: String?,
     val waktuDibuat: Long,
     val waktuDiperbarui: Long,
-    val items: List<ItemPesananModel> = emptyList()
+    val items: List<ItemPesananModel> = emptyList(),
+    val statusPelanggan: String = Pelanggan.STATUS_NORMAL,
+    val catatanPelanggan: String? = null,
+    val totalBatalPelanggan: Int = 0
 ) {
+    val isBuyerSuspectedFraud: Boolean
+        get() = statusPelanggan.equals(Pelanggan.STATUS_SUSPECTED_FRAUD, ignoreCase = true)
+    val isShipped: Boolean
+        get() = status == OrderStatus.TERKONFIRMASI &&
+            catatan?.contains(SHIPPED_TAG, ignoreCase = true) == true
+
+    val isEditable: Boolean
+        get() = !isShipped && (
+            status == OrderStatus.SIAP_DICEK ||
+                status == OrderStatus.MENUNGGU_BALASAN ||
+                status == OrderStatus.TERKONFIRMASI
+            )
+
+    val displayStatusLabel: String
+        get() = if (isShipped) "Dikirim / Berangkat" else status.label
+
     val itemsSummary: String
         get() {
             if (items.isEmpty()) return "Belum ada produk"
@@ -126,6 +159,10 @@ data class PesananWithItems(
                 "${first.namaProduk} ×${first.jumlah}, +${items.size - 1} lainnya"
             }
         }
+
+    companion object {
+        const val SHIPPED_TAG = "[DIKIRIM]"
+    }
 }
 
 data class RiwayatStokModel(
@@ -150,6 +187,25 @@ data class DailySalesPoint(
     val revenue: Long
 )
 
+data class AdminAccountModel(
+    val idPengguna: Long,
+    val uidFirebase: String,
+    val nama: String,
+    val email: String,
+    val hp: String = "",
+    val peran: String = "admin",
+    val aktif: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+data class AdminSalesStat(
+    val idPengguna: Long,
+    val namaAdmin: String,
+    val jumlahPesanan: Int,
+    val totalProdukTerjual: Int,
+    val totalOmzet: Long
+)
+
 data class DetailedSalesReport(
     val totalRevenueWeek: Long,
     val totalRevenueMonth: Long,
@@ -159,5 +215,7 @@ data class DetailedSalesReport(
     val cancelledOrdersMonth: Int,
     val dailyTrendWeek: List<DailySalesPoint>,
     val topProductsWeek: List<TopProductStat>,
-    val topProductsMonth: List<TopProductStat>
+    val topProductsMonth: List<TopProductStat>,
+    val adminStatsWeek: List<AdminSalesStat> = emptyList(),
+    val adminStatsMonth: List<AdminSalesStat> = emptyList()
 )

@@ -51,6 +51,29 @@ try {
         $namaKategori = trim((string)($body['nama_kategori'] ?? 'Kebaya'));
         $harga = (int)($body['harga'] ?? 0);
         $pathFoto = isset($body['path_foto']) && trim((string)$body['path_foto']) !== '' ? trim((string)$body['path_foto']) : null;
+        if ($pathFoto !== null && !preg_match('#^(https?://|content://|file://|drawable:)#i', $pathFoto)) {
+            $pathFoto = ltrim(str_replace('\\', '/', $pathFoto), '/');
+        }
+        if ($pathFoto === null && !empty($body['photo_base64'])) {
+            $rawB64 = trim((string)$body['photo_base64']);
+            $ext = 'jpg';
+            if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/i', $rawB64, $m)) {
+                $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+                $rawB64 = substr($rawB64, strlen($m[0]));
+            }
+            $bytes = base64_decode($rawB64, true);
+            if ($bytes !== false && strlen($bytes) > 0 && strlen($bytes) <= 8 * 1024 * 1024) {
+                $uploadsDir = __DIR__ . '/uploads';
+                if (!is_dir($uploadsDir)) {
+                    @mkdir($uploadsDir, 0775, true);
+                }
+                $slug = trim(preg_replace('/[^a-z0-9]+/', '_', strtolower($kodeProduk ?: $namaProduk)) ?? '', '_');
+                $fname = ($slug !== '' ? substr($slug, 0, 32) : 'produk') . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+                if (@file_put_contents($uploadsDir . '/' . $fname, $bytes) !== false) {
+                    $pathFoto = 'uploads/' . $fname;
+                }
+            }
+        }
         $batasMenipis = max(0, (int)($body['batas_stok_menipis'] ?? 3));
         $warna = trim((string)($body['warna'] ?? 'Marun'));
         $sizes = is_array($body['sizes'] ?? null) ? $body['sizes'] : ['M'];

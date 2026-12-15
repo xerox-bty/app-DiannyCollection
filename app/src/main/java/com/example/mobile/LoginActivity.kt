@@ -3,15 +3,17 @@ package com.example.mobile
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.mobile.data.auth.AuthRepository
+import com.example.mobile.data.auth.EmailNotVerifiedException
 import com.example.mobile.data.auth.FirebaseAuthRepository
 import com.example.mobile.data.auth.UserRole
 import com.example.mobile.databinding.ActivityLoginBinding
 import com.example.mobile.util.ServerSettingsDialog
 
-class LoginActivity : AppCompatActivity() {
+class LoginActivity : BaseActivity() {
 
     private lateinit var binding: ActivityLoginBinding
     private val authRepository: AuthRepository = FirebaseAuthRepository.getInstance()
@@ -32,6 +34,10 @@ class LoginActivity : AppCompatActivity() {
             performLogin()
         }
 
+        binding.btnResendVerification.setOnClickListener {
+            performResendVerification()
+        }
+
         binding.tvForgotPassword.setOnClickListener {
             showAccountHelpDialog()
         }
@@ -46,6 +52,7 @@ class LoginActivity : AppCompatActivity() {
         val password = binding.etPassword.text?.toString()?.trim() ?: ""
 
         binding.tvLoginError.visibility = View.GONE
+        binding.btnResendVerification.visibility = View.GONE
 
         if (email.isEmpty() || password.isEmpty()) {
             binding.tvLoginError.text = "Email dan kata sandi wajib diisi."
@@ -65,14 +72,34 @@ class LoginActivity : AppCompatActivity() {
             }.onFailure { exception ->
                 binding.tvLoginError.text = exception.message ?: "Terjadi kesalahan saat masuk."
                 binding.tvLoginError.visibility = View.VISIBLE
+                if (exception is EmailNotVerifiedException) {
+                    binding.btnResendVerification.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
+    private fun performResendVerification() {
+        val email = binding.etEmail.text?.toString()?.trim() ?: ""
+        val password = binding.etPassword.text?.toString()?.trim() ?: ""
+        binding.btnResendVerification.isEnabled = false
+        binding.btnResendVerification.text = "Mengirim verifikasi..."
+
+        authRepository.resendVerificationEmail(email, password) { result ->
+            binding.btnResendVerification.isEnabled = true
+            binding.btnResendVerification.text = "Kirim Ulang Verifikasi Email"
+            result.onSuccess { msg ->
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            }.onFailure { err ->
+                Toast.makeText(this, err.message ?: "Gagal mengirim ulang email verifikasi.", Toast.LENGTH_LONG).show()
             }
         }
     }
 
     private fun navigateToRoleDashboard(role: UserRole) {
         val target = when (role) {
-            UserRole.ADMIN -> DashboardAdminActivity::class.java
-            UserRole.OWNER -> DashboardOwnerActivity::class.java
+            UserRole.ADMIN -> MainActivity::class.java
+            UserRole.OWNER -> OwnerMainActivity::class.java
         }
         startActivity(Intent(this, target))
         finish()

@@ -37,6 +37,7 @@ CREATE TABLE pengguna (
     uid_firebase VARCHAR(128) NOT NULL,
     nama         VARCHAR(100) NOT NULL,
     email        VARCHAR(150) NOT NULL,
+    hp           VARCHAR(25) NULL,
     peran        ENUM('owner', 'admin') NOT NULL DEFAULT 'admin',
     aktif        BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT uq_pengguna_uid UNIQUE (uid_firebase),

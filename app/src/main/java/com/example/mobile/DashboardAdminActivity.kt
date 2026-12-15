@@ -2,10 +2,15 @@ package com.example.mobile
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.mobile.data.local.SessionManager
 import com.example.mobile.data.model.OrderStatus
 import com.example.mobile.data.model.PesananWithItems
@@ -15,14 +20,18 @@ import com.example.mobile.data.repository.LocalStockRepository
 import com.example.mobile.data.repository.OrderRepository
 import com.example.mobile.data.repository.StockRepository
 import com.example.mobile.databinding.ActivityDashboardAdminBinding
+import com.example.mobile.databinding.DialogAllDraftsBinding
+import com.example.mobile.util.BlurBitmapHelper
 import com.example.mobile.util.FormatUtils
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-class DashboardAdminActivity : AppCompatActivity() {
+class DashboardAdminActivity : BaseActivity() {
 
     private lateinit var binding: ActivityDashboardAdminBinding
     private val stockRepo: StockRepository = LocalStockRepository.getInstance()
     private val orderRepo: OrderRepository = LocalOrderRepository.getInstance()
-    private var latestDraft: PesananWithItems? = null
+    private lateinit var todayDraftsAdapter: DashboardDraftAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +40,20 @@ class DashboardAdminActivity : AppCompatActivity() {
 
         BottomNavHelper.setupAdminNav(this, R.id.navHome)
 
+        BlurBitmapHelper.applyBlurredBackground(
+            imageView = binding.ivAdminBannerBg,
+            drawableRes = R.drawable.bg_boutique_hero,
+            blurRadiusPx = 6f,
+            softwareScaleFactor = 0.35f,
+            softwareBlurRadius = 3
+        )
+
+        setupTodayDraftsRecycler()
         setupClickListeners()
+        attachKeyboardNavbarHider(
+            rootView = binding.root,
+            bottomNavView = findViewById(R.id.bottomNavAdmin)
+        )
         refreshDashboardData()
     }
 
@@ -41,6 +63,37 @@ class DashboardAdminActivity : AppCompatActivity() {
         ApiSyncManager.pullAllFromServer { synced ->
             if (synced && !isFinishing) refreshDashboardData()
         }
+    }
+
+    private fun setupTodayDraftsRecycler() {
+        todayDraftsAdapter = DashboardDraftAdapter(
+            onDraftClick = { draft -> openDraft(draft) },
+            onDeleteClick = { draft -> confirmDeleteDraft(draft) }
+        )
+        binding.rvTodayDrafts.layoutManager = LinearLayoutManager(this)
+        binding.rvTodayDrafts.adapter = todayDraftsAdapter
+    }
+
+    private fun openDraft(draft: PesananWithItems) {
+        startActivity(
+            Intent(this, RecordOrderActivity::class.java)
+                .putExtra(RecordOrderActivity.EXTRA_DRAFT_ORDER_ID, draft.idPesanan)
+        )
+    }
+
+    private fun confirmDeleteDraft(draft: PesananWithItems, onDeleted: (() -> Unit)? = null) {
+        val name = draft.namaPelanggan.ifBlank { "Draft Pembeli" }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Hapus Draft Pesanan?")
+            .setMessage("Draft milik \"$name\" akan dihapus permanen dari daftar draft.")
+            .setPositiveButton("Hapus") { _, _ ->
+                orderRepo.deleteDraft(draft.idPesanan)
+                refreshDashboardData()
+                onDeleted?.invoke()
+                Toast.makeText(this, "Draft \"$name\" dihapus.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun refreshDashboardData() {
@@ -58,20 +111,31 @@ class DashboardAdminActivity : AppCompatActivity() {
         binding.tvAdminLowStockCount.text = stockRepo.getLowStockCount().toString()
         binding.tvAdminOutStockCount.text = "${stockRepo.getOutStockCount()} habis"
 
-        val drafts = orderRepo.getDraftOrders()
-        latestDraft = drafts.firstOrNull()
-        val draft = latestDraft
-        if (draft == null) {
-            binding.cardDraftItem.visibility = View.GONE
-            binding.tvDraftEmpty.visibility = View.VISIBLE
-            binding.btnViewAllDrafts.text = "Belum ada draft"
+        val allDrafts = orderRepo.getDraftOrders()
+        val startOfToday = FormatUtils.localStartOfDay(0)
+        val todayDrafts = allDrafts.filter {
+            it.waktuDiperbarui >= startOfToday || it.waktuDibuat >= startOfToday
+        }
+
+        binding.tvDraftTitle.text = if (todayDrafts.isNotEmpty()) {
+            "Draft otomatis hari ini (${todayDrafts.size})"
         } else {
-            binding.cardDraftItem.visibility = View.VISIBLE
+            "Draft otomatis hari ini"
+        }
+
+        todayDraftsAdapter.submitList(todayDrafts)
+        if (todayDrafts.isEmpty()) {
+            binding.rvTodayDrafts.visibility = View.GONE
+            binding.tvDraftEmpty.visibility = View.VISIBLE
+        } else {
+            binding.rvTodayDrafts.visibility = View.VISIBLE
             binding.tvDraftEmpty.visibility = View.GONE
-            binding.tvDraftCustomerName.text = draft.namaPelanggan
-            val summary = if (draft.items.isEmpty()) "belum ada produk" else draft.itemsSummary
-            binding.tvDraftStatus.text = "$summary · ${FormatUtils.formatTimeShort(draft.waktuDiperbarui)}"
-            binding.btnViewAllDrafts.text = "Lihat semua (${drafts.size})"
+        }
+
+        binding.btnViewAllDrafts.text = if (allDrafts.isEmpty()) {
+            "Belum ada draft"
+        } else {
+            "Semua (${allDrafts.size})"
         }
     }
 
@@ -86,15 +150,6 @@ class DashboardAdminActivity : AppCompatActivity() {
 
         binding.btnModeLive.setOnClickListener {
             startActivity(Intent(this, RecordOrderActivity::class.java))
-        }
-
-        binding.cardDraftItem.setOnClickListener {
-            val draft = latestDraft
-            val intent = Intent(this, RecordOrderActivity::class.java)
-            if (draft != null) {
-                intent.putExtra(RecordOrderActivity.EXTRA_DRAFT_ORDER_ID, draft.idPesanan)
-            }
-            startActivity(intent)
         }
 
         binding.btnViewAllDrafts.setOnClickListener {
@@ -131,26 +186,113 @@ class DashboardAdminActivity : AppCompatActivity() {
     }
 
     private fun showAllDraftsDialog() {
-        val drafts = orderRepo.getDraftOrders()
-        if (drafts.isEmpty()) {
+        val initialDrafts = orderRepo.getDraftOrders()
+        if (initialDrafts.isEmpty()) {
             Toast.makeText(this, "Belum ada draft pesanan tersimpan.", Toast.LENGTH_SHORT).show()
             return
         }
-        val labels = drafts.map { draft ->
-            val info = if (draft.items.isEmpty()) "belum ada produk" else draft.itemsSummary
-            "${draft.namaPelanggan} — $info"
-        }.toTypedArray()
 
-        AlertDialog.Builder(this)
-            .setTitle("Draft Pesanan Live (${drafts.size})")
-            .setItems(labels) { _, which ->
-                val selected = drafts[which]
-                startActivity(
-                    Intent(this, RecordOrderActivity::class.java)
-                        .putExtra(RecordOrderActivity.EXTRA_DRAFT_ORDER_ID, selected.idPesanan)
-                )
+        val dialog = BottomSheetDialog(this)
+        val sheetBinding = DialogAllDraftsBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+        dialog.setOnShowListener {
+            val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            bottomSheet?.setBackgroundResource(android.R.color.transparent)
+        }
+
+        lateinit var sheetAdapter: DashboardDraftAdapter
+        fun reloadSheet() {
+            val latest = orderRepo.getDraftOrders()
+            sheetBinding.tvAllDraftsTitle.text = "Semua Draft Pesanan (${latest.size})"
+            sheetBinding.btnDeleteAllDrafts.visibility = if (latest.isNotEmpty()) View.VISIBLE else View.GONE
+            sheetAdapter.submitList(latest)
+            if (latest.isEmpty()) {
+                sheetBinding.rvAllDrafts.visibility = View.GONE
+                sheetBinding.tvEmptyAllDrafts.visibility = View.VISIBLE
+                dialog.dismiss()
+            } else {
+                sheetBinding.rvAllDrafts.visibility = View.VISIBLE
+                sheetBinding.tvEmptyAllDrafts.visibility = View.GONE
             }
-            .setNegativeButton("Tutup", null)
-            .show()
+        }
+
+        sheetAdapter = DashboardDraftAdapter(
+            onDraftClick = { draft ->
+                dialog.dismiss()
+                openDraft(draft)
+            },
+            onDeleteClick = { draft ->
+                confirmDeleteDraft(draft) {
+                    reloadSheet()
+                }
+            }
+        )
+
+        sheetBinding.rvAllDrafts.layoutManager = LinearLayoutManager(this)
+        sheetBinding.rvAllDrafts.adapter = sheetAdapter
+
+        sheetBinding.btnCloseAllDrafts.setOnClickListener { dialog.dismiss() }
+
+        sheetBinding.btnDeleteAllDrafts.setOnClickListener {
+            val count = orderRepo.getDraftOrders().size
+            if (count == 0) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Hapus Semua Draft?")
+                .setMessage("Seluruh $count draft pesanan tersimpan akan dihapus permanen.")
+                .setPositiveButton("Hapus Semua") { _, _ ->
+                    orderRepo.deleteAllDrafts()
+                    refreshDashboardData()
+                    dialog.dismiss()
+                    Toast.makeText(this, "Semua draft pesanan telah dihapus.", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
+
+        reloadSheet()
+        dialog.show()
+    }
+
+    private class DashboardDraftAdapter(
+        private val onDraftClick: (PesananWithItems) -> Unit,
+        private val onDeleteClick: (PesananWithItems) -> Unit
+    ) : RecyclerView.Adapter<DashboardDraftAdapter.ViewHolder>() {
+
+        private val items = mutableListOf<PesananWithItems>()
+
+        fun submitList(newItems: List<PesananWithItems>) {
+            items.clear()
+            items.addAll(newItems)
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_dashboard_draft, parent, false)
+            return ViewHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val draft = items[position]
+            val name = draft.namaPelanggan.ifBlank { "Draft Pembeli" }
+            holder.tvAvatar.text = name.firstOrNull()?.uppercase() ?: "D"
+            holder.tvName.text = name
+            val summary = if (draft.items.isEmpty()) "belum ada produk" else draft.itemsSummary
+            holder.tvStatus.text = "$summary · ${FormatUtils.formatTimeShort(draft.waktuDiperbarui)}"
+            holder.itemView.setOnClickListener { onDraftClick(draft) }
+            holder.btnDelete.setOnClickListener { onDeleteClick(draft) }
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            val tvAvatar: TextView = itemView.findViewById(R.id.tvDraftAvatarInitial)
+            val tvName: TextView = itemView.findViewById(R.id.tvDraftRowCustomerName)
+            val tvStatus: TextView = itemView.findViewById(R.id.tvDraftRowStatus)
+            val btnDelete: ImageButton = itemView.findViewById(R.id.btnDeleteDraft)
+        }
     }
 }

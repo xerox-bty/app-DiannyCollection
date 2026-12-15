@@ -15,22 +15,29 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.mobile.data.model.OrderStatus
 import com.example.mobile.data.model.PesananWithItems
+import com.example.mobile.data.repository.AdminAccountRepository
+import com.example.mobile.data.repository.LocalAdminAccountRepository
 import com.example.mobile.data.repository.LocalOrderRepository
 import com.example.mobile.data.repository.OrderRepository
 import com.example.mobile.databinding.ActivityOrderListBinding
 import com.example.mobile.databinding.DialogOrderDateFilterBinding
 import com.example.mobile.util.FormatUtils
+import com.example.mobile.util.KeyboardVisibilityHelper
 import com.example.mobile.util.PhoneWhatsAppUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-class OrderListActivity : AppCompatActivity() {
+class OrderListActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOrderListBinding
     private val orderRepo: OrderRepository = LocalOrderRepository.getInstance()
+    private val adminRepo: AdminAccountRepository = LocalAdminAccountRepository.getInstance()
     private var isOwner: Boolean = false
     private var selectedStatus: OrderStatus? = null
+    private var selectedAdminId: Long? = null
+    private var selectedAdminName: String? = null
     private var searchQuery: String = ""
 
     private var dateFilterMode: DateFilterMode = DateFilterMode.ALL
@@ -56,6 +63,16 @@ class OrderListActivity : AppCompatActivity() {
 
         setupClickListeners()
         setupSearchWatcher()
+        attachKeyboardNavbarHider(
+            rootView = binding.root,
+            bottomNavView = findViewById(R.id.bottomNavAdmin) ?: findViewById(R.id.bottomNavOwner),
+            scrollContentToPad = binding.scrollOrderList.getChildAt(0)
+        )
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(binding.scrollOrderList, binding.etSearchOrder, topOffsetDp = 48)
+        if (isOwner) {
+            binding.btnFilterOrderAdmin.visibility = View.VISIBLE
+            updateOrderAdminFilterUI()
+        }
         updateDateFilterIndicatorUI()
         refreshOrders()
     }
@@ -77,6 +94,10 @@ class OrderListActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
+        binding.btnOpenCustomersOrder.setOnClickListener {
+            startActivity(Intent(this, CustomerListActivity::class.java))
+        }
+
         binding.btnSearchOrder.setOnClickListener {
             val visible = binding.etSearchOrder.visibility == View.VISIBLE
             binding.etSearchOrder.visibility = if (visible) View.GONE else View.VISIBLE
@@ -93,6 +114,10 @@ class OrderListActivity : AppCompatActivity() {
 
         binding.btnClearDateFilter.setOnClickListener {
             applyDateFilter(DateFilterMode.ALL, null, null, null)
+        }
+
+        binding.btnFilterOrderAdmin.setOnClickListener {
+            showOrderAdminFilterDialog()
         }
 
         binding.chipOrderAll.setOnClickListener { selectFilter(null) }
@@ -237,15 +262,62 @@ class OrderListActivity : AppCompatActivity() {
         refreshOrders()
     }
 
+    private fun showOrderAdminFilterDialog() {
+        val admins = adminRepo.getAllAdminUsersForFilter()
+        val labels = mutableListOf("Semua Admin")
+        admins.forEach { admin ->
+            val suffix = if (admin.aktif) "" else " (Nonaktif)"
+            labels.add("${admin.nama}$suffix")
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Filter Pesanan per Admin")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    selectedAdminId = null
+                    selectedAdminName = null
+                } else {
+                    val chosen = admins[which - 1]
+                    selectedAdminId = chosen.idPengguna
+                    selectedAdminName = chosen.nama
+                }
+                updateOrderAdminFilterUI()
+                refreshOrders()
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    private fun updateOrderAdminFilterUI() {
+        val active = selectedAdminId != null
+        binding.btnFilterOrderAdmin.text = if (active) {
+            "Admin: ${selectedAdminName.orEmpty()} ▾"
+        } else {
+            "Admin: Semua Admin ▾"
+        }
+        binding.btnFilterOrderAdmin.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (active) R.color.accent_gold_light else R.color.surface_white)
+        )
+        binding.btnFilterOrderAdmin.setTextColor(
+            ContextCompat.getColor(this, if (active) R.color.accent_gold_text else R.color.text_primary)
+        )
+    }
+
     private fun refreshOrders() {
         val allNonDraft = orderRepo.getAllOrdersDetailed(includeDrafts = false)
+
+        val adminFiltered = if (isOwner && selectedAdminId != null) {
+            allNonDraft.filter { it.idPengguna == selectedAdminId }
+        } else {
+            allNonDraft
+        }
 
         val dateFiltered = if (dateStartMs != null && dateEndMs != null) {
             val start = dateStartMs!!
             val end = dateEndMs!!
-            allNonDraft.filter { it.waktuDibuat in start..end }
+            adminFiltered.filter { it.waktuDibuat in start..end }
         } else {
-            allNonDraft
+            adminFiltered
         }
 
         binding.chipOrderAll.text = "Semua (${dateFiltered.size})"
@@ -350,11 +422,11 @@ class OrderListActivity : AppCompatActivity() {
             ).apply {
                 if (withTopMargin) topMargin = FormatUtils.dp(this@OrderListActivity, 12)
             }
-            radius = FormatUtils.dp(this@OrderListActivity, 20).toFloat()
-            cardElevation = FormatUtils.dp(this@OrderListActivity, 1).toFloat()
+            radius = FormatUtils.dp(this@OrderListActivity, 16).toFloat()
+            cardElevation = 0f
             strokeWidth = FormatUtils.dp(this@OrderListActivity, 1)
-            strokeColor = ContextCompat.getColor(this@OrderListActivity, R.color.divider_stroke)
-            setCardBackgroundColor(ContextCompat.getColor(this@OrderListActivity, R.color.surface_white))
+            strokeColor = ContextCompat.getColor(this@OrderListActivity, R.color.card_stroke)
+            setCardBackgroundColor(ContextCompat.getColor(this@OrderListActivity, R.color.card_surface))
             isClickable = true
             isFocusable = true
             setOnClickListener { openDetail(order.idPesanan, order.kodePesanan) }
@@ -377,7 +449,7 @@ class OrderListActivity : AppCompatActivity() {
             setTextColor(ContextCompat.getColor(this@OrderListActivity, R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val (statusText, statusTextColor, statusBgColor) = statusColors(order.status)
+        val (statusText, statusTextColor, statusBgColor) = statusColors(order)
         val tvBadge = TextView(this).apply {
             text = "●  $statusText"
             textSize = 11f
@@ -396,6 +468,32 @@ class OrderListActivity : AppCompatActivity() {
         topRow.addView(tvBadge)
         inner.addView(topRow)
 
+        if (order.isBuyerSuspectedFraud) {
+            val tvFraudBadge = TextView(this).apply {
+                text = "⚠ Terindikasi Penipu"
+                textSize = 11f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@OrderListActivity, R.color.status_red))
+                setBackgroundResource(R.drawable.bg_pill_badge)
+                backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(this@OrderListActivity, R.color.status_red_bg)
+                )
+                setPadding(
+                    FormatUtils.dp(this@OrderListActivity, 10),
+                    FormatUtils.dp(this@OrderListActivity, 3),
+                    FormatUtils.dp(this@OrderListActivity, 10),
+                    FormatUtils.dp(this@OrderListActivity, 3)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = FormatUtils.dp(this@OrderListActivity, 6)
+                }
+            }
+            inner.addView(tvFraudBadge)
+        }
+
         val tvPhoneTime = TextView(this).apply {
             text = "${PhoneWhatsAppUtils.formatDisplayPhone(order.nomorWa)} · ${FormatUtils.formatTimeShort(order.waktuDibuat)}"
             textSize = 12f
@@ -408,6 +506,22 @@ class OrderListActivity : AppCompatActivity() {
             }
         }
         inner.addView(tvPhoneTime)
+
+        if (isOwner) {
+            val tvRecordedBy = TextView(this).apply {
+                text = "Dicatat oleh: ${order.namaAdmin}"
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@OrderListActivity, R.color.accent_gold_text))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = FormatUtils.dp(this@OrderListActivity, 3)
+                }
+            }
+            inner.addView(tvRecordedBy)
+        }
 
         val tvItems = TextView(this).apply {
             text = order.itemsSummary
@@ -441,6 +555,41 @@ class OrderListActivity : AppCompatActivity() {
         }
         bottomRow.addView(tvTotal)
 
+        if (!isOwner && order.isEditable) {
+            val btnEdit = TextView(this).apply {
+                text = "Edit"
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(this@OrderListActivity, R.color.accent_gold_text))
+                setBackgroundResource(R.drawable.bg_pill_badge)
+                backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(this@OrderListActivity, R.color.accent_gold_light)
+                )
+                setPadding(
+                    FormatUtils.dp(this@OrderListActivity, 14),
+                    FormatUtils.dp(this@OrderListActivity, 8),
+                    FormatUtils.dp(this@OrderListActivity, 14),
+                    FormatUtils.dp(this@OrderListActivity, 8)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = FormatUtils.dp(this@OrderListActivity, 8)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val editIntent = Intent(this@OrderListActivity, RecordOrderActivity::class.java).apply {
+                        putExtra(RecordOrderActivity.EXTRA_EDIT_ORDER_ID, order.idPesanan)
+                    }
+                    startActivity(editIntent)
+                }
+            }
+            bottomRow.addView(btnEdit)
+        }
+
         if (!isOwner && order.nomorWa.isNotBlank()) {
             val btnWa = TextView(this).apply {
                 text = "Chat WA"
@@ -450,7 +599,7 @@ class OrderListActivity : AppCompatActivity() {
                 setTextColor(ContextCompat.getColor(this@OrderListActivity, R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_badge)
                 backgroundTintList = ColorStateList.valueOf(
-                    ContextCompat.getColor(this@OrderListActivity, R.color.surface_beige)
+                    ContextCompat.getColor(this@OrderListActivity, R.color.surface_white)
                 )
                 setPadding(
                     FormatUtils.dp(this@OrderListActivity, 14),
@@ -478,8 +627,11 @@ class OrderListActivity : AppCompatActivity() {
         return card
     }
 
-    private fun statusColors(status: OrderStatus): Triple<String, Int, Int> {
-        return when (status) {
+    private fun statusColors(order: PesananWithItems): Triple<String, Int, Int> {
+        if (order.isShipped) {
+            return Triple("Dikirim", R.color.status_green, R.color.status_green_bg)
+        }
+        return when (order.status) {
             OrderStatus.SIAP_DICEK -> Triple("Siap Dicek", R.color.status_blue, R.color.status_blue_bg)
             OrderStatus.MENUNGGU_BALASAN -> Triple("Menunggu", R.color.status_warning, R.color.status_warning_bg)
             OrderStatus.TERKONFIRMASI -> Triple("Terkonfirmasi", R.color.status_green, R.color.status_green_bg)

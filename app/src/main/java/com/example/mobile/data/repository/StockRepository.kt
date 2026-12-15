@@ -6,6 +6,7 @@ import com.example.mobile.data.local.SessionManager
 import com.example.mobile.data.model.StockChangeType
 import com.example.mobile.data.model.VarianStokDetail
 import com.example.mobile.data.remote.ApiSyncManager
+import com.example.mobile.util.DataChangeTracker
 
 interface StockRepository {
     fun getAllStockItems(): List<StockItem>
@@ -28,7 +29,7 @@ class LocalStockRepository private constructor() : StockRepository {
         db.rawQuery(
             """
             SELECT v.id_varian, p.id_produk, p.kode_produk, p.nama_produk, k.nama_kategori,
-                   v.warna, v.ukuran, p.harga, v.jumlah_stok, p.batas_stok_menipis
+                   v.warna, v.ukuran, p.harga, v.jumlah_stok, p.batas_stok_menipis, p.path_foto
             FROM varian_produk v
             INNER JOIN produk p ON p.id_produk = v.id_produk
             INNER JOIN kategori k ON k.id_kategori = p.id_kategori
@@ -49,7 +50,8 @@ class LocalStockRepository private constructor() : StockRepository {
                         ukuran = c.getString(6),
                         harga = c.getLong(7),
                         jumlahStok = c.getInt(8),
-                        batasStokMenipis = c.getInt(9)
+                        batasStokMenipis = c.getInt(9),
+                        pathFoto = if (c.isNull(10)) null else c.getString(10)
                     )
                 )
             }
@@ -103,6 +105,7 @@ class LocalStockRepository private constructor() : StockRepository {
             if (currentStock < 0) {
                 return Result.failure(Exception("Varian produk tidak ditemukan."))
             }
+            val safeUserId = dbHelper.ensureActiveUserInDb(db)
             val newStock = currentStock + addedQty
             db.update(
                 "varian_produk",
@@ -112,7 +115,7 @@ class LocalStockRepository private constructor() : StockRepository {
             )
             db.insert("riwayat_stok", null, ContentValues().apply {
                 put("id_varian", variantId)
-                put("id_pengguna", SessionManager.getInstance().currentUserId())
+                put("id_pengguna", safeUserId)
                 putNull("id_pesanan")
                 put("jenis_perubahan", StockChangeType.MASUK.dbValue)
                 put("jumlah", addedQty)
@@ -120,6 +123,7 @@ class LocalStockRepository private constructor() : StockRepository {
                 put("waktu", System.currentTimeMillis())
             })
             db.setTransactionSuccessful()
+            DataChangeTracker.markStockChanged()
             ApiSyncManager.pushRestockAsync(variantId, addedQty, note)
             Result.success(newStock)
         } catch (e: Exception) {

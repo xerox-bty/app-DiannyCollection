@@ -14,7 +14,7 @@ import com.example.mobile.databinding.ActivityProfileBinding
 import com.example.mobile.util.PhoneWhatsAppUtils
 import com.example.mobile.util.ServerSettingsDialog
 
-class ProfileActivity : AppCompatActivity() {
+class ProfileActivity : BaseActivity() {
 
     private lateinit var binding: ActivityProfileBinding
     private val authRepo: AuthRepository = FirebaseAuthRepository.getInstance()

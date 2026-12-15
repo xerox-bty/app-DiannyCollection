@@ -29,13 +29,17 @@ import com.example.mobile.databinding.DialogHsvColorPickerBinding
 import com.example.mobile.util.ColorOption
 import com.example.mobile.util.ColorPaletteHelper
 import com.example.mobile.util.FormatUtils
+import com.example.mobile.util.KeyboardVisibilityHelper
+import com.example.mobile.util.ProductImageLoader
+import com.example.mobile.util.ProductPhotoUploader
+import java.util.concurrent.Executors
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
-class AddEditProductActivity : AppCompatActivity() {
+class AddEditProductActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAddEditProductBinding
     private val productRepo: ProductRepository = LocalProductRepository.getInstance()
@@ -43,6 +47,9 @@ class AddEditProductActivity : AppCompatActivity() {
     private var selectedCategory: String = "Kebaya"
     private var isCustomCategorySelected: Boolean = false
     private var selectedPhotoUri: String? = null
+    private var isNewGalleryPhotoPicked: Boolean = false
+    private var isSavingInProgress: Boolean = false
+    private val uploadExecutor = Executors.newSingleThreadExecutor()
 
     private val colorVariants = mutableListOf<ColorVariantConfig>()
 
@@ -52,6 +59,8 @@ class AddEditProductActivity : AppCompatActivity() {
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             selectedPhotoUri = uri.toString()
+            isNewGalleryPhotoPicked = true
+            updatePhotoPreview(selectedPhotoUri)
             Toast.makeText(this, "Foto produk dipilih.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -80,6 +89,23 @@ class AddEditProductActivity : AppCompatActivity() {
 
         setupColorKeywordWatcher()
         setupClickListeners()
+        setupKeyboardAndAutoScroll()
+    }
+
+    private fun setupKeyboardAndAutoScroll() {
+        val scrollRoot = binding.root
+        attachKeyboardNavbarHider(
+            rootView = scrollRoot,
+            bottomNavView = null,
+            scrollContentToPad = scrollRoot.getChildAt(0)
+        )
+        KeyboardVisibilityHelper.markKeepKeyboardOnTap(binding.rvColorSuggestions)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etProductName, topOffsetDp = 64)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etProductSku, topOffsetDp = 64)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etCustomCategory, topOffsetDp = 64)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etProductPrice, topOffsetDp = 64)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etLowStockLimit, topOffsetDp = 64)
+        KeyboardVisibilityHelper.attachAutoScrollOnFocus(scrollRoot, binding.etColorKeyword, topOffsetDp = 64)
     }
 
     private fun setupColorSuggestionsRecycler() {
@@ -150,6 +176,8 @@ class AddEditProductActivity : AppCompatActivity() {
         binding.etProductPrice.setText(existing.harga.toString())
         binding.etLowStockLimit.setText(existing.batasStokMenipis.toString())
         selectedPhotoUri = existing.pathFoto
+        isNewGalleryPhotoPicked = false
+        updatePhotoPreview(selectedPhotoUri)
 
         colorVariants.clear()
         val groupedByColor = LinkedHashMap<String, MutableList<Pair<String, Int>>>()
@@ -688,23 +716,97 @@ class AddEditProductActivity : AppCompatActivity() {
             return
         }
 
+        if (isSavingInProgress) return
+
+        val pendingPhoto = selectedPhotoUri
+        if (isNewGalleryPhotoPicked && !pendingPhoto.isNullOrBlank()) {
+            isSavingInProgress = true
+            val originalBtnText = binding.btnSaveProduct.text
+            binding.btnSaveProduct.isEnabled = false
+            binding.btnSaveProduct.text = "Mengunggah foto..."
+
+            uploadExecutor.execute {
+                val outcome = ProductPhotoUploader.uploadGalleryPhoto(
+                    context = applicationContext,
+                    uriString = pendingPhoto,
+                    skuHint = sku.ifEmpty { name }
+                )
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    isSavingInProgress = false
+                    binding.btnSaveProduct.isEnabled = true
+                    binding.btnSaveProduct.text = originalBtnText
+                    selectedPhotoUri = outcome.finalPath
+                    isNewGalleryPhotoPicked = false
+                    persistProductRecord(
+                        sku = sku,
+                        name = name,
+                        finalCategory = finalCategory,
+                        price = price!!,
+                        lowLimit = lowLimit!!,
+                        photoPath = outcome.finalPath,
+                        variantInputs = variantInputs,
+                        uploadWarning = if (outcome.uploadedToServer) null else outcome.warningMessage
+                    )
+                }
+            }
+        } else {
+            persistProductRecord(
+                sku = sku,
+                name = name,
+                finalCategory = finalCategory,
+                price = price!!,
+                lowLimit = lowLimit!!,
+                photoPath = pendingPhoto,
+                variantInputs = variantInputs,
+                uploadWarning = null
+            )
+        }
+    }
+
+    private fun updatePhotoPreview(rawPath: String?) {
+        ProductImageLoader.loadInto(
+            imageView = binding.ivProductPhotoPreview,
+            rawPath = rawPath,
+            placeholderView = binding.layoutUploadPlaceholder,
+            centerCrop = true
+        ) { loaded ->
+            binding.tvChangePhotoBadge.visibility = if (loaded) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun persistProductRecord(
+        sku: String,
+        name: String,
+        finalCategory: String,
+        price: Long,
+        lowLimit: Int,
+        photoPath: String?,
+        variantInputs: List<VariantStockInput>,
+        uploadWarning: String?
+    ) {
         val result = productRepo.saveProductWithVariantMatrix(
             productId = editProductId,
             sku = sku,
             name = name,
             categoryName = finalCategory,
-            price = price!!,
-            photoPath = selectedPhotoUri,
-            lowStockLimit = lowLimit!!,
+            price = price,
+            photoPath = photoPath,
+            lowStockLimit = lowLimit,
             variants = variantInputs
         )
 
         result.onSuccess {
             val totalSaved = variantInputs.sumOf { it.jumlahStok }
-            val msg = if (editProductId != null) {
+            val baseMsg = if (editProductId != null) {
                 "Produk diperbarui (${colorVariants.size} warna, total $totalSaved pcs)."
             } else {
                 "Produk tersimpan (${colorVariants.size} warna, total $totalSaved pcs)."
+            }
+            val msg = if (uploadWarning != null) {
+                "$baseMsg Foto tersimpan lokal (server belum terjangkau)."
+            } else {
+                baseMsg
             }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             finish()
@@ -712,6 +814,11 @@ class AddEditProductActivity : AppCompatActivity() {
             binding.tvErrorPrice.text = err.message ?: "Gagal menyimpan produk."
             binding.tvErrorPrice.visibility = View.VISIBLE
         }
+    }
+
+    override fun onDestroy() {
+        uploadExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private data class ColorVariantConfig(

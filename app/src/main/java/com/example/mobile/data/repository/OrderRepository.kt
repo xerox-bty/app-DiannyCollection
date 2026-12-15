@@ -1,6 +1,9 @@
 package com.example.mobile.data.repository
 
 import android.content.ContentValues
+import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import com.example.mobile.data.local.DiannyDbHelper
 import com.example.mobile.data.local.SessionManager
 import com.example.mobile.data.model.ItemPesananModel
@@ -9,6 +12,7 @@ import com.example.mobile.data.model.Pelanggan
 import com.example.mobile.data.model.PesananWithItems
 import com.example.mobile.data.model.StockChangeType
 import com.example.mobile.data.remote.ApiSyncManager
+import com.example.mobile.util.DataChangeTracker
 import com.example.mobile.util.FormatUtils
 import com.example.mobile.util.PhoneWhatsAppUtils
 
@@ -19,6 +23,17 @@ interface OrderRepository {
 
     fun getAllCustomers(): List<Pelanggan>
     fun findCustomerByPhone(rawPhone: String): Pelanggan?
+    fun markCustomerSuspectedFraud(
+        customerId: Long?,
+        buyerName: String,
+        buyerPhone: String,
+        note: String
+    ): Result<Pelanggan>
+    fun restoreCustomerToNormal(
+        customerId: Long,
+        buyerName: String,
+        buyerPhone: String
+    ): Result<Pelanggan>
     fun getAllOrdersDetailed(includeDrafts: Boolean = false): List<PesananWithItems>
     fun getOrdersDetailedByStatus(status: OrderStatus?, query: String = ""): List<PesananWithItems>
     fun getOrderDetailedById(orderId: Long): PesananWithItems?
@@ -42,9 +57,20 @@ interface OrderRepository {
         address: String? = null,
         paymentMethod: String? = "Belum dipilih"
     ): Result<PesananWithItems>
+    fun updateExistingOrder(
+        orderId: Long,
+        buyerName: String,
+        buyerPhone: String,
+        items: List<ItemPesananModel>,
+        expedition: String? = null,
+        address: String? = null,
+        paymentMethod: String? = null
+    ): Result<PesananWithItems>
     fun updateOrderStatus(orderId: Long, newStatus: OrderStatus): Result<Unit>
+    fun markOrderShipped(orderId: Long): Result<Unit>
     fun updateShippingAndPayment(orderId: Long, expedition: String?, address: String?, paymentMethod: String?): Result<Unit>
     fun deleteDraft(draftId: Long)
+    fun deleteAllDrafts()
     fun getOrdersRecordedByUserCount(userId: Long): Pair<Int, Int>
 }
 
@@ -70,11 +96,31 @@ class LocalOrderRepository private constructor() : OrderRepository {
         val db = dbHelper.readableDatabase
         val list = mutableListOf<Pelanggan>()
         db.rawQuery(
-            "SELECT id_pelanggan, nama_pelanggan, nomor_wa FROM pelanggan ORDER BY nama_pelanggan ASC",
+            """
+            SELECT pl.id_pelanggan, pl.nama_pelanggan, pl.nomor_wa,
+                   COALESCE(pl.status_pelanggan, 'normal') AS status_pelanggan,
+                   pl.catatan_pelanggan,
+                   MAX(COALESCE(pl.total_sukses, 0), SUM(CASE WHEN o.status_pesanan = 'terkonfirmasi' THEN 1 ELSE 0 END)) AS total_sukses,
+                   MAX(COALESCE(pl.total_batal, 0), SUM(CASE WHEN o.status_pesanan = 'dibatalkan' THEN 1 ELSE 0 END)) AS total_batal
+            FROM pelanggan pl
+            LEFT JOIN pesanan o ON o.id_pelanggan = pl.id_pelanggan
+            GROUP BY pl.id_pelanggan, pl.nama_pelanggan, pl.nomor_wa, pl.status_pelanggan, pl.catatan_pelanggan, pl.total_sukses, pl.total_batal
+            ORDER BY CASE WHEN pl.status_pelanggan = 'terindikasi_penipu' THEN 0 ELSE 1 END, pl.nama_pelanggan ASC
+            """.trimIndent(),
             null
         ).use { c ->
             while (c.moveToNext()) {
-                list.add(Pelanggan(c.getLong(0), c.getString(1), c.getString(2)))
+                list.add(
+                    Pelanggan(
+                        idPelanggan = c.getLong(0),
+                        namaPelanggan = c.getString(1),
+                        nomorWa = c.getString(2),
+                        statusPelanggan = c.getString(3) ?: Pelanggan.STATUS_NORMAL,
+                        catatanPelanggan = if (c.isNull(4)) null else c.getString(4),
+                        totalSukses = c.getInt(5),
+                        totalBatal = c.getInt(6)
+                    )
+                )
             }
         }
         return list
@@ -85,15 +131,170 @@ class LocalOrderRepository private constructor() : OrderRepository {
         if (normalized.length < 10) return null
         val db = dbHelper.readableDatabase
         db.rawQuery(
-            "SELECT id_pelanggan, nama_pelanggan, nomor_wa FROM pelanggan WHERE nomor_wa = ? LIMIT 1",
-            arrayOf(normalized)
+            """
+            SELECT pl.id_pelanggan, pl.nama_pelanggan, pl.nomor_wa,
+                   COALESCE(pl.status_pelanggan, 'normal') AS status_pelanggan,
+                   pl.catatan_pelanggan,
+                   MAX(COALESCE(pl.total_sukses, 0), SUM(CASE WHEN o.status_pesanan = 'terkonfirmasi' THEN 1 ELSE 0 END)) AS total_sukses,
+                   MAX(COALESCE(pl.total_batal, 0), SUM(CASE WHEN o.status_pesanan = 'dibatalkan' THEN 1 ELSE 0 END)) AS total_batal
+            FROM pelanggan pl
+            LEFT JOIN pesanan o ON o.id_pelanggan = pl.id_pelanggan
+            WHERE pl.nomor_wa = ? OR REPLACE(REPLACE(REPLACE(pl.nomor_wa, ' ', ''), '-', ''), '+', '') = ?
+            GROUP BY pl.id_pelanggan, pl.nama_pelanggan, pl.nomor_wa, pl.status_pelanggan, pl.catatan_pelanggan, pl.total_sukses, pl.total_batal
+            LIMIT 1
+            """.trimIndent(),
+            arrayOf(normalized, normalized)
         ).use { c ->
             return if (c.moveToFirst()) {
-                Pelanggan(c.getLong(0), c.getString(1), c.getString(2))
+                Pelanggan(
+                    idPelanggan = c.getLong(0),
+                    namaPelanggan = c.getString(1),
+                    nomorWa = c.getString(2),
+                    statusPelanggan = c.getString(3) ?: Pelanggan.STATUS_NORMAL,
+                    catatanPelanggan = if (c.isNull(4)) null else c.getString(4),
+                    totalSukses = c.getInt(5),
+                    totalBatal = c.getInt(6)
+                )
             } else {
                 null
             }
         }
+    }
+
+    override fun markCustomerSuspectedFraud(
+        customerId: Long?,
+        buyerName: String,
+        buyerPhone: String,
+        note: String
+    ): Result<Pelanggan> {
+        val normalized = PhoneWhatsAppUtils.normalizeToWaNumber(buyerPhone)
+        if (normalized.length < 10) {
+            return Result.failure(Exception("Nomor WhatsApp pelanggan tidak valid."))
+        }
+        val cleanNote = note.trim().ifEmpty { "Terindikasi penipu" }
+        val cleanName = buyerName.trim().ifEmpty { "Pembeli" }
+        val db = dbHelper.writableDatabase
+        return try {
+            db.beginTransaction()
+            val resolvedId = if (customerId != null && customerId > 0L && dbHelper.customerExistsInDb(db, customerId)) {
+                customerId
+            } else {
+                upsertCustomer(cleanName, normalized)
+            }
+            db.update(
+                "pelanggan",
+                ContentValues().apply {
+                    put("status_pelanggan", Pelanggan.STATUS_SUSPECTED_FRAUD)
+                    put("catatan_pelanggan", cleanNote)
+                    if (buyerName.isNotBlank()) put("nama_pelanggan", cleanName)
+                },
+                "id_pelanggan = ?",
+                arrayOf(resolvedId.toString())
+            )
+            refreshCustomerStats(db, resolvedId)
+            db.setTransactionSuccessful()
+            DataChangeTracker.markAllChanged()
+            val updated = findCustomerByPhone(normalized)
+                ?: Pelanggan(
+                    idPelanggan = resolvedId,
+                    namaPelanggan = cleanName,
+                    nomorWa = normalized,
+                    statusPelanggan = Pelanggan.STATUS_SUSPECTED_FRAUD,
+                    catatanPelanggan = cleanNote
+                )
+            val actorRole = if (SessionManager.getInstance().isOwner()) "owner" else "admin"
+            ApiSyncManager.pushCustomerStatusAsync(
+                buyerName = updated.namaPelanggan,
+                buyerPhone = updated.nomorWa,
+                status = Pelanggan.STATUS_SUSPECTED_FRAUD,
+                note = cleanNote,
+                actorRole = actorRole
+            )
+            Result.success(updated)
+        } catch (e: Exception) {
+            Log.e("OrderRepository", "markCustomerSuspectedFraud gagal: ${e.message}", e)
+            Result.failure(e)
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
+    }
+
+    override fun restoreCustomerToNormal(
+        customerId: Long,
+        buyerName: String,
+        buyerPhone: String
+    ): Result<Pelanggan> {
+        if (!SessionManager.getInstance().isOwner()) {
+            return Result.failure(Exception("Hanya Owner yang dapat memulihkan pelanggan ke status Normal."))
+        }
+        val normalized = PhoneWhatsAppUtils.normalizeToWaNumber(buyerPhone)
+        val db = dbHelper.writableDatabase
+        return try {
+            db.beginTransaction()
+            db.update(
+                "pelanggan",
+                ContentValues().apply {
+                    put("status_pelanggan", Pelanggan.STATUS_NORMAL)
+                    putNull("catatan_pelanggan")
+                },
+                "id_pelanggan = ? OR nomor_wa = ?",
+                arrayOf(customerId.toString(), normalized)
+            )
+            refreshCustomerStats(db, customerId)
+            db.setTransactionSuccessful()
+            DataChangeTracker.markAllChanged()
+            val updated = findCustomerByPhone(normalized)
+                ?: Pelanggan(
+                    idPelanggan = customerId,
+                    namaPelanggan = buyerName,
+                    nomorWa = normalized,
+                    statusPelanggan = Pelanggan.STATUS_NORMAL,
+                    catatanPelanggan = null
+                )
+            ApiSyncManager.pushCustomerStatusAsync(
+                buyerName = updated.namaPelanggan,
+                buyerPhone = updated.nomorWa,
+                status = Pelanggan.STATUS_NORMAL,
+                note = null,
+                actorRole = "owner"
+            )
+            Result.success(updated)
+        } catch (e: Exception) {
+            Log.e("OrderRepository", "restoreCustomerToNormal gagal: ${e.message}", e)
+            Result.failure(e)
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
+    }
+
+    private fun refreshCustomerStats(db: SQLiteDatabase, customerId: Long?) {
+        if (customerId == null || customerId <= 0L) return
+        var sukses = 0
+        var batal = 0
+        db.rawQuery(
+            """
+            SELECT
+                SUM(CASE WHEN status_pesanan = 'terkonfirmasi' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status_pesanan = 'dibatalkan' THEN 1 ELSE 0 END)
+            FROM pesanan
+            WHERE id_pelanggan = ?
+            """.trimIndent(),
+            arrayOf(customerId.toString())
+        ).use { c ->
+            if (c.moveToFirst()) {
+                sukses = c.getInt(0)
+                batal = c.getInt(1)
+            }
+        }
+        db.update(
+            "pelanggan",
+            ContentValues().apply {
+                put("total_sukses", sukses)
+                put("total_batal", batal)
+            },
+            "id_pelanggan = ?",
+            arrayOf(customerId.toString())
+        )
     }
 
     override fun getAllOrdersDetailed(includeDrafts: Boolean): List<PesananWithItems> {
@@ -147,9 +348,14 @@ class LocalOrderRepository private constructor() : OrderRepository {
                    COALESCE(pl.nama_pelanggan, o.nama_draft, 'Pembeli Baru') AS nama_pembeli,
                    COALESCE(pl.nomor_wa, o.wa_draft, '') AS nomor_wa,
                    o.id_pengguna, o.status_pesanan, o.ekspedisi, o.alamat,
-                   o.metode_bayar, o.total_harga, o.catatan, o.waktu_dibuat, o.waktu_diperbarui
+                   o.metode_bayar, o.total_harga, o.catatan, o.waktu_dibuat, o.waktu_diperbarui,
+                   COALESCE(u.nama, 'Admin') AS nama_admin,
+                   COALESCE(pl.status_pelanggan, 'normal') AS status_pelanggan,
+                   pl.catatan_pelanggan,
+                   COALESCE(pl.total_batal, 0) AS total_batal
             FROM pesanan o
             LEFT JOIN pelanggan pl ON pl.id_pelanggan = o.id_pelanggan
+            LEFT JOIN pengguna u ON u.id_pengguna = o.id_pengguna
             $whereClause
             ORDER BY o.waktu_diperbarui DESC, o.id_pesanan DESC
             """.trimIndent(),
@@ -165,6 +371,7 @@ class LocalOrderRepository private constructor() : OrderRepository {
                         namaPelanggan = c.getString(3),
                         nomorWa = c.getString(4),
                         idPengguna = c.getLong(5),
+                        namaAdmin = c.getString(14),
                         status = OrderStatus.fromDbValue(c.getString(6)),
                         ekspedisi = if (c.isNull(7)) null else c.getString(7),
                         alamat = if (c.isNull(8)) null else c.getString(8),
@@ -173,7 +380,10 @@ class LocalOrderRepository private constructor() : OrderRepository {
                         catatan = if (c.isNull(11)) null else c.getString(11),
                         waktuDibuat = c.getLong(12),
                         waktuDiperbarui = c.getLong(13),
-                        items = loadOrderItems(orderId)
+                        items = loadOrderItems(orderId),
+                        statusPelanggan = c.getString(15) ?: Pelanggan.STATUS_NORMAL,
+                        catatanPelanggan = if (c.isNull(16)) null else c.getString(16),
+                        totalBatalPelanggan = c.getInt(17)
                     )
                 )
             }
@@ -223,21 +433,31 @@ class LocalOrderRepository private constructor() : OrderRepository {
         val db = dbHelper.writableDatabase
         val now = System.currentTimeMillis()
         val total = items.sumOf { it.subtotal }
-        val userId = SessionManager.getInstance().currentUserId()
+        var resolvedUserId = SessionManager.getInstance().currentUserId()
+        var resolvedCustomerId: Long? = null
+        var resolvedDraftId: Long? = existingDraftId
         return try {
             db.beginTransaction()
+            resolvedUserId = dbHelper.ensureActiveUserInDb(db)
             val customerId = if (PhoneWhatsAppUtils.isValidIndonesianWa(buyerPhone) && buyerName.isNotBlank()) {
-                upsertCustomer(buyerName, buyerPhone)
+                upsertCustomer(buyerName, buyerPhone).takeIf { dbHelper.customerExistsInDb(db, it) }
             } else {
                 null
             }
-            val draftId: Long = if (existingDraftId != null && existingDraftId > 0L) {
+            resolvedCustomerId = customerId
+
+            val canReuseDraft = existingDraftId != null &&
+                existingDraftId > 0L &&
+                dbHelper.orderExistsInDb(db, existingDraftId)
+
+            val draftId: Long = if (canReuseDraft) {
                 db.update(
                     "pesanan",
                     ContentValues().apply {
                         if (customerId != null) put("id_pelanggan", customerId) else putNull("id_pelanggan")
                         put("nama_draft", buyerName.trim().ifEmpty { "Draft Pembeli" })
                         put("wa_draft", buyerPhone.trim())
+                        put("id_pengguna", resolvedUserId)
                         put("status_pesanan", OrderStatus.DRAFT.dbValue)
                         if (!expedition.isNullOrBlank()) put("ekspedisi", expedition) else putNull("ekspedisi")
                         if (!address.isNullOrBlank()) put("alamat", address) else putNull("alamat")
@@ -249,14 +469,14 @@ class LocalOrderRepository private constructor() : OrderRepository {
                     arrayOf(existingDraftId.toString())
                 )
                 db.delete("item_pesanan", "id_pesanan = ?", arrayOf(existingDraftId.toString()))
-                existingDraftId
+                existingDraftId!!
             } else {
                 db.insertOrThrow("pesanan", null, ContentValues().apply {
                     put("kode_pesanan", generateOrderCode(isDraft = true))
                     if (customerId != null) put("id_pelanggan", customerId) else putNull("id_pelanggan")
                     put("nama_draft", buyerName.trim().ifEmpty { "Draft Pembeli" })
                     put("wa_draft", buyerPhone.trim())
-                    put("id_pengguna", userId)
+                    put("id_pengguna", resolvedUserId)
                     put("status_pesanan", OrderStatus.DRAFT.dbValue)
                     if (!expedition.isNullOrBlank()) put("ekspedisi", expedition) else putNull("ekspedisi")
                     if (!address.isNullOrBlank()) put("alamat", address) else putNull("alamat")
@@ -266,11 +486,13 @@ class LocalOrderRepository private constructor() : OrderRepository {
                     put("waktu_diperbarui", now)
                 })
             }
+            resolvedDraftId = draftId
 
             items.forEach { item ->
+                val safeVariantId = dbHelper.ensureVariantExistsInDb(db, item)
                 db.insertOrThrow("item_pesanan", null, ContentValues().apply {
                     put("id_pesanan", draftId)
-                    put("id_varian", item.idVarian)
+                    put("id_varian", safeVariantId)
                     put("nama_produk", item.namaProduk)
                     put("warna", item.warna)
                     put("ukuran", item.ukuran)
@@ -280,8 +502,14 @@ class LocalOrderRepository private constructor() : OrderRepository {
             }
 
             db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
             Result.success(draftId)
+        } catch (e: SQLiteConstraintException) {
+            val diag = dbHelper.buildForeignKeyDiagnostic(db, resolvedUserId, resolvedCustomerId, resolvedDraftId, items)
+            Log.e("SaveOrderError", "saveDraftOrder constraint gagal: ${e.message} | $diag", e)
+            Result.failure(Exception("Gagal menyimpan draft pesanan: ${e.message}"))
         } catch (e: Exception) {
+            Log.e("SaveOrderError", "saveDraftOrder gagal: ${e.message}", e)
             Result.failure(e)
         } finally {
             if (db.inTransaction()) db.endTransaction()
@@ -309,13 +537,24 @@ class LocalOrderRepository private constructor() : OrderRepository {
 
         val db = dbHelper.writableDatabase
         val now = System.currentTimeMillis()
-        val userId = SessionManager.getInstance().currentUserId()
+        var resolvedUserId = SessionManager.getInstance().currentUserId()
+        var resolvedCustomerId: Long? = null
+        var resolvedOrderId: Long? = existingDraftId
         val total = items.sumOf { it.subtotal }
 
         return try {
             db.beginTransaction()
 
-            for ((variantId, variantItems) in items.groupBy { it.idVarian }) {
+            // 1. Pastikan pengguna aktif terdaftar di tabel induk `pengguna` SQLite lokal
+            resolvedUserId = dbHelper.ensureActiveUserInDb(db)
+
+            // 2. Pastikan setiap item punya baris induk `produk` & `varian_produk` sebelum cek stok / insert
+            val resolvedItems = items.map { item ->
+                val safeVariantId = dbHelper.ensureVariantExistsInDb(db, item)
+                if (safeVariantId == item.idVarian) item else item.copy(idVarian = safeVariantId)
+            }
+
+            for ((variantId, variantItems) in resolvedItems.groupBy { it.idVarian }) {
                 val totalRequested = variantItems.sumOf { it.jumlah }
                 var available = 0
                 db.rawQuery(
@@ -332,18 +571,26 @@ class LocalOrderRepository private constructor() : OrderRepository {
                 }
             }
 
+            // 3. Pastikan pelanggan tersimpan dan mengembalikan id_pelanggan yang valid
             val customerId = upsertCustomer(buyerName, buyerPhone)
+            val validCustomerId = customerId.takeIf { dbHelper.customerExistsInDb(db, it) }
+            resolvedCustomerId = validCustomerId
             val orderCode = generateOrderCode(isDraft = false)
 
-            val orderId: Long = if (existingDraftId != null && existingDraftId > 0L) {
+            // 4. Cek apakah draft lama masih ada di tabel pesanan sebelum UPDATE (mencegah FK error bila draft ter-reset sync)
+            val canReuseDraft = existingDraftId != null &&
+                existingDraftId > 0L &&
+                dbHelper.orderExistsInDb(db, existingDraftId)
+
+            val orderId: Long = if (canReuseDraft) {
                 db.update(
                     "pesanan",
                     ContentValues().apply {
                         put("kode_pesanan", orderCode)
-                        put("id_pelanggan", customerId)
+                        if (validCustomerId != null) put("id_pelanggan", validCustomerId) else putNull("id_pelanggan")
                         putNull("nama_draft")
                         putNull("wa_draft")
-                        put("id_pengguna", userId)
+                        put("id_pengguna", resolvedUserId)
                         put("status_pesanan", OrderStatus.SIAP_DICEK.dbValue)
                         put("ekspedisi", expedition?.takeIf { it.isNotBlank() } ?: "J&T Express (Reguler)")
                         if (!address.isNullOrBlank()) put("alamat", address.trim()) else putNull("alamat")
@@ -356,12 +603,12 @@ class LocalOrderRepository private constructor() : OrderRepository {
                     arrayOf(existingDraftId.toString())
                 )
                 db.delete("item_pesanan", "id_pesanan = ?", arrayOf(existingDraftId.toString()))
-                existingDraftId
+                existingDraftId!!
             } else {
                 db.insertOrThrow("pesanan", null, ContentValues().apply {
                     put("kode_pesanan", orderCode)
-                    put("id_pelanggan", customerId)
-                    put("id_pengguna", userId)
+                    if (validCustomerId != null) put("id_pelanggan", validCustomerId) else putNull("id_pelanggan")
+                    put("id_pengguna", resolvedUserId)
                     put("status_pesanan", OrderStatus.SIAP_DICEK.dbValue)
                     put("ekspedisi", expedition?.takeIf { it.isNotBlank() } ?: "J&T Express (Reguler)")
                     if (!address.isNullOrBlank()) put("alamat", address.trim()) else putNull("alamat")
@@ -371,8 +618,9 @@ class LocalOrderRepository private constructor() : OrderRepository {
                     put("waktu_diperbarui", now)
                 })
             }
+            resolvedOrderId = orderId
 
-            for (item in items) {
+            for (item in resolvedItems) {
                 db.insertOrThrow("item_pesanan", null, ContentValues().apply {
                     put("id_pesanan", orderId)
                     put("id_varian", item.idVarian)
@@ -383,12 +631,12 @@ class LocalOrderRepository private constructor() : OrderRepository {
                     put("jumlah", item.jumlah)
                 })
                 db.execSQL(
-                    "UPDATE varian_produk SET jumlah_stok = jumlah_stok - ? WHERE id_varian = ?",
+                    "UPDATE varian_produk SET jumlah_stok = MAX(0, jumlah_stok - ?) WHERE id_varian = ?",
                     arrayOf<Any>(item.jumlah, item.idVarian)
                 )
-                db.insert("riwayat_stok", null, ContentValues().apply {
+                db.insertOrThrow("riwayat_stok", null, ContentValues().apply {
                     put("id_varian", item.idVarian)
-                    put("id_pengguna", userId)
+                    put("id_pengguna", resolvedUserId)
                     put("id_pesanan", orderId)
                     put("jenis_perubahan", StockChangeType.KELUAR.dbValue)
                     put("jumlah", item.jumlah)
@@ -398,6 +646,7 @@ class LocalOrderRepository private constructor() : OrderRepository {
             }
 
             db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
             val saved = getOrderDetailedById(orderId)
                 ?: return Result.failure(Exception("Pesanan tersimpan, namun gagal memuat ulang data."))
             ApiSyncManager.pushOrderCreateAsync(
@@ -407,10 +656,173 @@ class LocalOrderRepository private constructor() : OrderRepository {
                 expedition = saved.ekspedisi,
                 address = saved.alamat,
                 paymentMethod = saved.metodeBayar,
+                items = saved.items,
+                userId = resolvedUserId
+            )
+            Result.success(saved)
+        } catch (e: SQLiteConstraintException) {
+            val diag = dbHelper.buildForeignKeyDiagnostic(db, resolvedUserId, resolvedCustomerId, resolvedOrderId, items)
+            Log.e("SaveOrderError", "finalizeOrder constraint gagal: ${e.message} | $diag", e)
+            Result.failure(Exception("Gagal menyimpan pesanan: ${e.message}"))
+        } catch (e: Exception) {
+            Log.e("SaveOrderError", "finalizeOrder gagal: ${e.message}", e)
+            Result.failure(e)
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
+    }
+
+    override fun updateExistingOrder(
+        orderId: Long,
+        buyerName: String,
+        buyerPhone: String,
+        items: List<ItemPesananModel>,
+        expedition: String?,
+        address: String?,
+        paymentMethod: String?
+    ): Result<PesananWithItems> {
+        if (buyerName.trim().isEmpty()) {
+            return Result.failure(Exception("Nama pembeli wajib diisi."))
+        }
+        if (!PhoneWhatsAppUtils.isValidIndonesianWa(buyerPhone)) {
+            return Result.failure(Exception("Format nomor WhatsApp tidak valid (gunakan 08... atau 628...)."))
+        }
+        if (items.isEmpty()) {
+            return Result.failure(Exception("Pesanan harus memiliki minimal 1 produk."))
+        }
+
+        val db = dbHelper.writableDatabase
+        val now = System.currentTimeMillis()
+        var resolvedUserId = SessionManager.getInstance().currentUserId()
+        var resolvedCustomerId: Long? = null
+        val total = items.sumOf { it.subtotal }
+
+        return try {
+            db.beginTransaction()
+            resolvedUserId = dbHelper.ensureActiveUserInDb(db)
+            val existing = getOrderDetailedById(orderId)
+                ?: return Result.failure(Exception("Pesanan tidak ditemukan."))
+            if (!existing.isEditable) {
+                return Result.failure(Exception("Pesanan yang sudah dikirim atau dibatalkan tidak dapat diubah."))
+            }
+
+            val resolvedItems = items.map { item ->
+                val safeVariantId = dbHelper.ensureVariantExistsInDb(db, item)
+                if (safeVariantId == item.idVarian) item else item.copy(idVarian = safeVariantId)
+            }
+
+            val oldQtyByVariant = existing.items
+                .groupBy { it.idVarian }
+                .mapValues { (_, list) -> list.sumOf { it.jumlah } }
+            val newQtyByVariant = resolvedItems
+                .groupBy { it.idVarian }
+                .mapValues { (_, list) -> list.sumOf { it.jumlah } }
+            val allVariantIds = (oldQtyByVariant.keys + newQtyByVariant.keys).toSet()
+
+            for (variantId in allVariantIds) {
+                val oldQty = oldQtyByVariant[variantId] ?: 0
+                val newQty = newQtyByVariant[variantId] ?: 0
+                val delta = newQty - oldQty
+                if (delta > 0) {
+                    var available = 0
+                    db.rawQuery(
+                        "SELECT jumlah_stok FROM varian_produk WHERE id_varian = ? LIMIT 1",
+                        arrayOf(variantId.toString())
+                    ).use { c ->
+                        if (c.moveToFirst()) available = c.getInt(0)
+                    }
+                    if (available < delta) {
+                        val sample = resolvedItems.firstOrNull { it.idVarian == variantId }
+                        val maxAllowed = available + oldQty
+                        return Result.failure(
+                            Exception("Stok ${sample?.displayLabel ?: "varian"} tersisa $available pcs (maksimal $maxAllowed pcs untuk pesanan ini).")
+                        )
+                    }
+                }
+            }
+
+            val customerId = upsertCustomer(buyerName, buyerPhone)
+            val validCustomerId = customerId.takeIf { dbHelper.customerExistsInDb(db, it) }
+            resolvedCustomerId = validCustomerId
+            db.update(
+                "pesanan",
+                ContentValues().apply {
+                    if (validCustomerId != null) put("id_pelanggan", validCustomerId) else putNull("id_pelanggan")
+                    put("ekspedisi", expedition?.takeIf { it.isNotBlank() } ?: (existing.ekspedisi ?: "J&T Express (Reguler)"))
+                    if (!address.isNullOrBlank()) put("alamat", address.trim()) else putNull("alamat")
+                    put("metode_bayar", paymentMethod?.takeIf { it.isNotBlank() } ?: (existing.metodeBayar ?: "Belum dipilih"))
+                    put("total_harga", total)
+                    put("waktu_diperbarui", now)
+                },
+                "id_pesanan = ?",
+                arrayOf(orderId.toString())
+            )
+
+            db.delete("item_pesanan", "id_pesanan = ?", arrayOf(orderId.toString()))
+            for (item in resolvedItems) {
+                db.insertOrThrow("item_pesanan", null, ContentValues().apply {
+                    put("id_pesanan", orderId)
+                    put("id_varian", item.idVarian)
+                    put("nama_produk", item.namaProduk)
+                    put("warna", item.warna)
+                    put("ukuran", item.ukuran)
+                    put("harga_satuan", item.hargaSatuan)
+                    put("jumlah", item.jumlah)
+                })
+            }
+
+            for (variantId in allVariantIds) {
+                val oldQty = oldQtyByVariant[variantId] ?: 0
+                val newQty = newQtyByVariant[variantId] ?: 0
+                val delta = newQty - oldQty
+                if (delta != 0 && dbHelper.variantExistsInDb(db, variantId)) {
+                    db.execSQL(
+                        "UPDATE varian_produk SET jumlah_stok = MAX(0, jumlah_stok - ?) WHERE id_varian = ?",
+                        arrayOf<Any>(delta, variantId)
+                    )
+                    val absDelta = kotlin.math.abs(delta)
+                    db.insertOrThrow("riwayat_stok", null, ContentValues().apply {
+                        put("id_varian", variantId)
+                        put("id_pengguna", resolvedUserId)
+                        put("id_pesanan", orderId)
+                        put(
+                            "jenis_perubahan",
+                            if (delta > 0) StockChangeType.KELUAR.dbValue else StockChangeType.KOREKSI.dbValue
+                        )
+                        put("jumlah", absDelta)
+                        put(
+                            "keterangan",
+                            if (delta > 0) {
+                                "Edit pesanan ${existing.kodePesanan} (+$absDelta pcs)"
+                            } else {
+                                "Edit pesanan ${existing.kodePesanan} (kembali $absDelta pcs)"
+                            }
+                        )
+                        put("waktu", now)
+                    })
+                }
+            }
+
+            db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
+            val saved = getOrderDetailedById(orderId)
+                ?: return Result.failure(Exception("Perubahan tersimpan, namun gagal memuat ulang data."))
+            ApiSyncManager.pushOrderUpdateAsync(
+                orderCode = saved.kodePesanan,
+                buyerName = saved.namaPelanggan,
+                buyerPhone = saved.nomorWa,
+                expedition = saved.ekspedisi,
+                address = saved.alamat,
+                paymentMethod = saved.metodeBayar,
                 items = saved.items
             )
             Result.success(saved)
+        } catch (e: SQLiteConstraintException) {
+            val diag = dbHelper.buildForeignKeyDiagnostic(db, resolvedUserId, resolvedCustomerId, orderId, items)
+            Log.e("SaveOrderError", "updateExistingOrder constraint gagal: ${e.message} | $diag", e)
+            Result.failure(Exception("Gagal memperbarui pesanan: ${e.message}"))
         } catch (e: Exception) {
+            Log.e("SaveOrderError", "updateExistingOrder gagal: ${e.message}", e)
             Result.failure(e)
         } finally {
             if (db.inTransaction()) db.endTransaction()
@@ -423,6 +835,7 @@ class LocalOrderRepository private constructor() : OrderRepository {
         val userId = SessionManager.getInstance().currentUserId()
         return try {
             db.beginTransaction()
+            val safeUserId = dbHelper.ensureActiveUserInDb(db)
             val existing = getOrderDetailedById(orderId)
                 ?: return Result.failure(Exception("Pesanan tidak ditemukan."))
 
@@ -443,13 +856,14 @@ class LocalOrderRepository private constructor() : OrderRepository {
 
             if (newStatus == OrderStatus.DIBATALKAN && existing.status != OrderStatus.DRAFT) {
                 for (item in existing.items) {
+                    val safeVariantId = dbHelper.ensureVariantExistsInDb(db, item)
                     db.execSQL(
                         "UPDATE varian_produk SET jumlah_stok = jumlah_stok + ? WHERE id_varian = ?",
-                        arrayOf<Any>(item.jumlah, item.idVarian)
+                        arrayOf<Any>(item.jumlah, safeVariantId)
                     )
                     db.insert("riwayat_stok", null, ContentValues().apply {
-                        put("id_varian", item.idVarian)
-                        put("id_pengguna", userId)
+                        put("id_varian", safeVariantId)
+                        put("id_pengguna", safeUserId)
                         put("id_pesanan", orderId)
                         put("jenis_perubahan", StockChangeType.BATAL_PESANAN.dbValue)
                         put("jumlah", item.jumlah)
@@ -459,8 +873,46 @@ class LocalOrderRepository private constructor() : OrderRepository {
                 }
             }
 
+            refreshCustomerStats(db, existing.idPelanggan)
             db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
             ApiSyncManager.pushOrderStatusAsync(existing.kodePesanan, newStatus)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
+    }
+
+    override fun markOrderShipped(orderId: Long): Result<Unit> {
+        val db = dbHelper.writableDatabase
+        val now = System.currentTimeMillis()
+        return try {
+            db.beginTransaction()
+            val existing = getOrderDetailedById(orderId)
+                ?: return Result.failure(Exception("Pesanan tidak ditemukan."))
+            if (existing.status == OrderStatus.DIBATALKAN || existing.status == OrderStatus.DRAFT) {
+                return Result.failure(Exception("Pesanan dibatalkan/draft tidak dapat ditandai dikirim."))
+            }
+            val updatedNote = when {
+                existing.catatan?.contains(PesananWithItems.SHIPPED_TAG, ignoreCase = true) == true -> existing.catatan
+                existing.catatan.isNullOrBlank() -> PesananWithItems.SHIPPED_TAG
+                else -> "${existing.catatan.trim()} ${PesananWithItems.SHIPPED_TAG}"
+            }
+            db.update(
+                "pesanan",
+                ContentValues().apply {
+                    put("status_pesanan", OrderStatus.TERKONFIRMASI.dbValue)
+                    put("catatan", updatedNote)
+                    put("waktu_diperbarui", now)
+                },
+                "id_pesanan = ?",
+                arrayOf(orderId.toString())
+            )
+            db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
+            ApiSyncManager.pushOrderShippedAsync(existing.kodePesanan, updatedNote)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -491,6 +943,7 @@ class LocalOrderRepository private constructor() : OrderRepository {
             getOrderDetailedById(orderId)?.let {
                 ApiSyncManager.pushOrderShippingAsync(it.kodePesanan, expedition, address, paymentMethod)
             }
+            DataChangeTracker.markOrdersChanged()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -499,7 +952,36 @@ class LocalOrderRepository private constructor() : OrderRepository {
 
     override fun deleteDraft(draftId: Long) {
         val db = dbHelper.writableDatabase
-        db.delete("pesanan", "id_pesanan = ? AND status_pesanan = 'draft'", arrayOf(draftId.toString()))
+        db.beginTransaction()
+        try {
+            db.delete(
+                "item_pesanan",
+                "id_pesanan IN (SELECT id_pesanan FROM pesanan WHERE id_pesanan = ? AND status_pesanan = 'draft')",
+                arrayOf(draftId.toString())
+            )
+            db.delete("pesanan", "id_pesanan = ? AND status_pesanan = 'draft'", arrayOf(draftId.toString()))
+            db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
+    }
+
+    override fun deleteAllDrafts() {
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(
+                "item_pesanan",
+                "id_pesanan IN (SELECT id_pesanan FROM pesanan WHERE status_pesanan = 'draft')",
+                null
+            )
+            db.delete("pesanan", "status_pesanan = 'draft'", null)
+            db.setTransactionSuccessful()
+            DataChangeTracker.markOrdersChanged()
+        } finally {
+            if (db.inTransaction()) db.endTransaction()
+        }
     }
 
     override fun getOrdersRecordedByUserCount(userId: Long): Pair<Int, Int> {
@@ -525,36 +1007,74 @@ class LocalOrderRepository private constructor() : OrderRepository {
 
     private fun upsertCustomer(name: String, rawPhone: String): Long {
         val normalized = PhoneWhatsAppUtils.normalizeToWaNumber(rawPhone)
+        val cleanName = name.trim().ifEmpty { "Pembeli" }
         val db = dbHelper.writableDatabase
         db.rawQuery(
-            "SELECT id_pelanggan FROM pelanggan WHERE nomor_wa = ? LIMIT 1",
-            arrayOf(normalized)
+            "SELECT id_pelanggan FROM pelanggan WHERE nomor_wa = ? OR REPLACE(nomor_wa, ' ', '') = ? LIMIT 1",
+            arrayOf(normalized, normalized)
         ).use { c ->
             if (c.moveToFirst()) {
                 val id = c.getLong(0)
                 db.update(
                     "pelanggan",
-                    ContentValues().apply { put("nama_pelanggan", name.trim()) },
+                    ContentValues().apply { put("nama_pelanggan", cleanName) },
                     "id_pelanggan = ?",
                     arrayOf(id.toString())
                 )
                 return id
             }
         }
-        return db.insertOrThrow("pelanggan", null, ContentValues().apply {
-            put("nama_pelanggan", name.trim())
-            put("nomor_wa", normalized)
-        })
+        val insertedId = db.insertWithOnConflict(
+            "pelanggan",
+            null,
+            ContentValues().apply {
+                put("nama_pelanggan", cleanName)
+                put("nomor_wa", normalized)
+            },
+            SQLiteDatabase.CONFLICT_IGNORE
+        )
+        if (insertedId > 0L) return insertedId
+        db.rawQuery(
+            "SELECT id_pelanggan FROM pelanggan WHERE nomor_wa = ? LIMIT 1",
+            arrayOf(normalized)
+        ).use { c ->
+            if (c.moveToFirst()) return c.getLong(0)
+        }
+        return -1L
     }
 
     private fun generateOrderCode(isDraft: Boolean): String {
         val db = dbHelper.readableDatabase
-        var nextNum = 417
-        db.rawQuery("SELECT COUNT(*) FROM pesanan", null).use { c ->
-            if (c.moveToFirst()) nextNum = 412 + c.getInt(0) + 1
+        val existingCodes = mutableSetOf<String>()
+        var maxNumeric = 416
+        db.rawQuery("SELECT kode_pesanan FROM pesanan", null).use { c ->
+            while (c.moveToNext()) {
+                val code = c.getString(0) ?: continue
+                existingCodes.add(code.uppercase())
+                val match = Regex("^#DC-0*(\\d+)$").find(code.uppercase())
+                if (match != null) {
+                    val num = match.groupValues[1].toIntOrNull()
+                    if (num != null && num > maxNumeric) maxNumeric = num
+                }
+            }
         }
-        val suffix = (System.currentTimeMillis() % 90 + 10).toInt()
-        return if (isDraft) "#DC-D$nextNum$suffix" else "#DC-0$nextNum"
+
+        if (isDraft) {
+            var attempt = 0
+            while (attempt < 50) {
+                val suffix = ((System.currentTimeMillis() + attempt) % 900 + 100).toInt()
+                val candidate = "#DC-D${maxNumeric + 1}$suffix"
+                if (!existingCodes.contains(candidate.uppercase())) return candidate
+                attempt++
+            }
+            return "#DC-D${System.currentTimeMillis()}"
+        }
+
+        var nextNum = maxNumeric + 1
+        while (existingCodes.contains("#DC-0$nextNum".uppercase())) {
+            nextNum++
+        }
+        return "#DC-0$nextNum"
     }
 
     private fun PesananWithItems.toLegacyOrderItem(): OrderItem {
